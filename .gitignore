@@ -200,3 +200,8 @@ screenshots/
 .github/workflows/*.log
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# Local tooling and notes
+.playwright/
+.npmrc
+plans/session-handoff.md
