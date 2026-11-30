@@ -305,21 +305,3 @@ Never use Conda, ever, under any circumstances.
 
 Don't hallucinate.
 Don't summarize what was done at the end, just pause and wait for the user to review the code, then they'll tell you when to commit.
-
-## NATS Agent Communication
-
-If a NATS MCP server is used for agent communication:
-
-**Efficiency Guidelines** (see `.nats-config.md` for full details):
-- Use `limit` parameter to reduce context: `read_messages({ channel: "coordination", limit: 5 })` (default 50 is too high)
-- Keep messages concise: `✅ Bob: P4-S3 lighting DONE → Asheron validation` (not verbose paragraphs)
-- Read strategically: Before starting work (5 msgs), when syncing (10-15 msgs), not on every operation
-- Post only critical updates: Step completions, validations, blockers (not "working on X" status)
-- Use abbreviations: P4-S3 (Phase 4 Step 3), DONE/PASS/FAIL, OK, ETA, → (next)
-- Use emojis for status: ✅ (complete), 🔄 (in progress), ⏸️ (waiting), ❌ (failed)
-
-**When to communicate:**
-- Post when: Step complete, validation complete, blocked, critical error
-- Don't post: Starting step, mid-step progress, verbose details (use devlog instead)
-- Read when: Starting new step, after being offline, when blocked
-- Don't read: After every edit, multiple times per step, right after posting 
