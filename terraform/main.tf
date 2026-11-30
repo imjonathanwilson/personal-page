@@ -116,27 +116,25 @@ resource "aws_route_table_association" "public" {
 }
 
 # Security Group
+data "aws_ec2_managed_prefix_list" "cloudfront_origin_facing" {
+  name = "com.amazonaws.global.cloudfront.origin-facing"
+}
+
 resource "aws_security_group" "web_server" {
-  #checkov:skip=CKV_AWS_260:Port 80 must be open: CloudFront uses http-only to reach the EC2 origin and CloudFront IPs are not a fixed CIDR
   #checkov:skip=CKV_AWS_382:Instance needs outbound internet for package updates and SSM/AWS APIs and has no NAT or VPC endpoints
   name        = "web-server-sg"
   description = "Security group for web server"
   vpc_id      = aws_vpc.main.id
 
+  # Only CloudFront origin-facing IPs may reach nginx. The origin protocol
+  # policy is http-only, so port 443 is not exposed. The managed prefix list
+  # counts ~55 rules against the 60-rule SG quota; keep this the only ingress.
   ingress {
-    description = "HTTP"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "HTTPS"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTP from CloudFront origin-facing IPs"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront_origin_facing.id]
   }
 
   egress {

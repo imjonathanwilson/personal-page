@@ -24,12 +24,12 @@ output "ami_name" {
 }
 
 output "website_url" {
-  description = "URL to access the website (direct)"
+  description = "Direct EC2 URL; blocked by the security group (CloudFront origin-facing IPs only)"
   value       = "http://${aws_eip.web_server.public_ip}"
 }
 
 output "cloudfront_url" {
-  description = "CloudFront URL (HTTPS enabled, recommended)"
+  description = "CloudFront URL; redirects to the apex domain once the origin_verify key is set (live site is the Cloudflare-proxied domain)"
   value       = "https://${aws_cloudfront_distribution.website.domain_name}"
 }
 
@@ -70,4 +70,9 @@ output "ec2_schedule_info" {
 output "ssm_transfer_bucket_name" {
   description = "Private S3 bucket used by Ansible's aws_ssm connection for file transfer"
   value       = aws_s3_bucket.ssm_transfer.id
+}
+
+output "origin_verify_kvs_arn" {
+  description = "ARN of the KeyValueStore holding the origin_verify secret (populated by hand)"
+  value       = aws_cloudfront_key_value_store.origin_verify.arn
 }
