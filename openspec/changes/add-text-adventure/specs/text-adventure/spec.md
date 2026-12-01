@@ -67,8 +67,23 @@ The game SHALL be listed as a project in the site content tree and SHALL be play
 - **WHEN** the user types `quit` or presses the close button
 - **THEN** the terminal returns to its normal content and the game's progress is kept in the save slot
 
+### Requirement: In-game manual
+The site SHALL offer a Lanternfall manual in a movable window styled like the site's existing Motif/IRIX-era chrome. The manual SHALL cover the story, how to type commands, light and darkness, keepings and scoring, saving, and mapping, with ASCII art and 1-bit illustrations. It SHALL NOT reveal puzzle solutions. Opening, reading or closing the manual SHALL NOT cost a game turn.
+
+#### Scenario: Open the manual from the game
+- **WHEN** the player presses the Manual button in the game console or types `manual`
+- **THEN** the manual window opens on its cover page and no turn passes
+
+#### Scenario: Read and close the manual
+- **WHEN** the manual is open and the player pages through it and then closes it with its close button or Escape
+- **THEN** the window closes, the game input has focus again, and no other site keyboard handler reacted to those keys
+
+#### Scenario: Manual on a phone
+- **WHEN** the manual is opened on a mobile-sized screen
+- **THEN** it fills the screen without horizontal scrolling and every page can be read
+
 ### Requirement: Safe darkness for new players
-The main world SHALL block every move from a lit room into a dark room unless the player carries a lit light source. The block SHALL cost a turn and leave the player where they are. One exception: a player whose carried lights are all dead MAY go from a self-lit room other than Lantern Hall into the dark, so a light that burns out underground never strands them. A player carrying no light source SHALL always be blocked.
+The main world SHALL block every move from a lit room into a dark room unless the player carries a lit light source. The block SHALL cost a turn and leave the player where they are. One exception: a player whose carried lights are all dead MAY go from a self-lit room other than Lantern Hall into the dark, so a light that burns out underground never strands them. A player carrying no light source SHALL be blocked, unless a light source they have handled lies in a dark room (lit or burnt out): then they MAY go from any lit room into the dark to fetch it, and `take` of a light source lying in a dark room SHALL work by touch, so no light left in the dark can strand the player.
 
 #### Scenario: Guarded descent without light
 - **WHEN** the player, carrying no lit light, tries to go from Lantern Hall down into the Wick Stair
@@ -81,6 +96,14 @@ The main world SHALL block every move from a lit room into a dark room unless th
 #### Scenario: A dead lantern underground does not strand the player
 - **WHEN** the lantern burns out while the player is in the self-lit Moth Choir, whose exits all lead into the dark
 - **THEN** the player can still leave into the dark, at the risk of a fall
+
+#### Scenario: A burnt-out lantern left in the dark can be fetched
+- **WHEN** the player dropped the lit lantern in the Chandlery, walked back to Lantern Hall, and the lantern burned out where it lay
+- **THEN** the player can go east into the Chandlery, `take lantern` answers that they grope in the dark and find it, and they can carry it back to the vat
+
+#### Scenario: A lantern left lit several rooms down opens the way
+- **WHEN** the player left the lit lantern in the Dipping Hall and walked up to Lantern Hall without a light
+- **THEN** going down into the Wick Stair is allowed
 
 #### Scenario: Lantern Hall keeps the strict guard
 - **WHEN** the player carries only a dead lantern in Lantern Hall and tries to go down

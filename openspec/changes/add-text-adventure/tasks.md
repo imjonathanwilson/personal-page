@@ -42,6 +42,11 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 4.5 Playwright specs (chromium and mobile; `NEXT_PUBLIC_FSN=0` build)
 - [x] 4.6 Orchestrator verification against the spec, then post-mortem and local commit
 
+## M4b. Manual (user request, 2026-12-01)
+- [ ] 4b.1 Manual content: pages of prose (no spoilers), ASCII art and 1-bit pixel-art plates; humanizer pass; accuracy check against the real game
+- [ ] 4b.2 Manual window: Motif/IRIX-style chrome matching fsn, draggable on desktop, full-screen on mobile, paged, dialog semantics with focus return; opened by a console button and the `manual` command (no turn)
+- [ ] 4b.3 Playwright (chromium, mobile, terminal-only build) and screenshot review
+
 ## M5. Adversarial playtest
 - [ ] 5.1 Playtest, verify and fix rounds until two rounds in a row find nothing new
 - [ ] 5.2 Findings and fixes table in the devlog
