@@ -20,13 +20,14 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 1.7 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M2. World design
-- [ ] 2.1 Three independent world designs and a judge (workflow)
-- [ ] 2.2 `plans/10-text-adventure/world.md`: map, puzzle dependency graph, score table, fuel budget
-- [ ] 2.3 Originality review against Colossal Cave Adventure
-- [ ] 2.4 Orchestrator verification against the spec, then post-mortem and local commit
+- [x] 2.1 Three independent world designs and a judge (workflow)
+- [x] 2.2 `plans/10-text-adventure/world.md`: map, puzzle dependency graph, score table, fuel budget
+- [x] 2.3 Originality review against Colossal Cave Adventure
+- [x] 2.4 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M3. World build
-- [ ] 3.1 World data for every room, item, creature and message
+- [ ] 3.0 Engine gaps first (world.md amendment 14): respawn and `deaths`, per-light `warnAt`, a helper API for world authors, and world verbs followed by an adjective and noun. Each gets tests and a mutation check.
+- [ ] 3.1 World data for every room, item, creature and message. The skeleton is generated from `plans/10-text-adventure/world-design.json`; agents add prose and hooks.
 - [ ] 3.2 Golden walkthrough reaches max score (Vitest and CLI)
 - [ ] 3.3 Graph lint, consumable-item test, fuel-margin test
 - [ ] 3.4 Orchestrator prose review

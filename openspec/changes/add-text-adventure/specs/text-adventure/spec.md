@@ -66,3 +66,43 @@ The game SHALL be listed as a project in the site content tree and SHALL be play
 #### Scenario: Leaving the game
 - **WHEN** the user types `quit` or presses the close button
 - **THEN** the terminal returns to its normal content and the game's progress is kept in the save slot
+
+### Requirement: Safe darkness for new players
+The main world SHALL block every move from a lit room into a dark room unless the player carries a lit light source. The block SHALL cost a turn and leave the player where they are.
+
+#### Scenario: Guarded descent without light
+- **WHEN** the player, carrying no lit light, tries to go from Lantern Hall down into the Wick Stair
+- **THEN** the game prints the light-guard message, the location is unchanged, and the turn counter advances
+
+#### Scenario: Guarded descent with light
+- **WHEN** the player carries the lit storm lantern and makes the same move
+- **THEN** the player arrives in the Wick Stair
+
+### Requirement: Soft death
+A world MAY declare a respawn room. When it does, a fatal fall SHALL move the player there with their inventory, increase the death count by one, cost no points, and let the game continue. When a world declares no respawn room, a fatal fall SHALL end the game.
+
+#### Scenario: Respawn in Lantern Hall
+- **WHEN** the player in Lanternfall dies from a fall in the dark
+- **THEN** the player wakes in Lantern Hall carrying the same items, `deaths` is one higher, and `ended` is still null
+
+#### Scenario: Hard death without respawn
+- **WHEN** the player in the slice world dies from a fall in the dark
+- **THEN** the game ends with `ended` set to `died`
+
+### Requirement: Light warnings
+Each light source SHALL warn at its own configured fuel levels (default 10) and SHALL go out at zero fuel.
+
+#### Scenario: Storm lantern warnings
+- **WHEN** the lit storm lantern's fuel falls to 60, then 25, then 10
+- **THEN** a warning is printed at each of those levels
+
+### Requirement: Fair wandering creature
+The tallow rat SHALL stay within its five rooms, SHALL never take a light source or a treasure, SHALL never enter the treasure room, SHALL announce every theft, and SHALL leave stolen items in its nest, which stays reachable.
+
+#### Scenario: Rat leaves light and treasures alone
+- **WHEN** the player drops the storm lantern or a treasure in the rat's territory and waits many turns, for seeds 1 to 50
+- **THEN** the item is never moved by the rat
+
+#### Scenario: Stolen item recoverable
+- **WHEN** the rat takes a dropped rope
+- **THEN** the game says so and the rope can be picked up again in the rat's nest

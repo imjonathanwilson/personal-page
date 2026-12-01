@@ -34,3 +34,18 @@
 - Mutation check: of 12 deliberate bugs, 10 were caught at first. Two slipped through: a `wait` that changed its input state, and treasure points awarded every turn. Both are now caught. I added a sweep test that runs every verb against a frozen state at 8 points in the walkthrough. It catches a planted change to the input state in `throw`.
 - Result: 285 tests pass, and tsc and lint are clean.
 - CLI: `node lib/adventure/cli.ts --world slice [--script FILE] [--json]`. It also runs commands piped on stdin, or interactively in a terminal.
+
+## 2026-12-01 — M2 world design
+- Three agents each produced a full world design as structured data, one puzzle-first, one place-first and one systems-first. A script checked each against the rules: every exit leads somewhere, every room is reachable, no puzzle depends on itself, the points add up, and there's enough fuel. All three passed.
+- A judge picked place-first, the "Wickwrights" restoration story, scoring it 37 against 33 and 27. It then grafted in fuel warnings and lit refuge rooms from the systems design, and an instant sluice drain plus 400 fuel from the puzzle design.
+- A verifier compared the result against Colossal Cave Adventure using sources it looked up (Wikipedia and the Universal350 list). Its verdict was "minor echoes", all of them genre conventions or already reworked. It also found five ways a player could die or get stuck unfairly, which I resolved in the amendments.
+- My binding decisions are in `plans/10-text-adventure/world.md`, with the full data in `world-design.json`:
+  - Dark rooms can't be entered from a lit room without a lit light.
+  - A fall in the dark sends you back to Lantern Hall instead of ending the game.
+  - Each light has its own fuel warnings.
+  - Treasure points are permanent once delivered.
+  - The rat can't take lights or treasures, and the light can't be shut inside a container.
+  - The mirror's starting direction is defined, and there's a clue for HOMEWARD.
+  - Noun rules prevent clashes such as "lamp".
+- The game has 46 rooms, 11 keepings, 150 points and a 120-command golden walkthrough.
+- The spec gained four requirements: light guard, soft death, per-light warnings and a fair rat.
