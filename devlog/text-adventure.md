@@ -74,3 +74,11 @@
   - 35 new Playwright tests per project, covering opening, typing isolation, history, quit and resume, the deep link, restart, save and restore, lazy loading, the failed-download path and auto-scroll.
   - Full suite: 116 passed, 20 skipped, including the original 81/19.
   - The terminal-only build has its own script, `scripts/e2e-terminal-only.sh`: 30 passed, 6 skipped. The skips are navigator-only tests.
+
+## 2026-12-01 — Manual
+- The game has a ten-page instruction manual in a window styled like the navigator's Motif chrome: teal title bar, bevelled grey buttons, cream paper. It covers the story, how to talk to the parser, commands, light, keepings, saving and mapping, with no puzzle spoilers.
+- The art is ASCII (the Great Lamp, a lantern, a moth, a surface map) plus three 1-bit pixel plates drawn as SVG: a storm lantern, the Windward Pass, and a glim moth.
+- Open it with the Manual button next to the prompt, or by typing `manual` or `man`. Opening it costs no turn and doesn't touch the autosave. Every new game prints a one-line hint pointing to it.
+- On desktop the window can be dragged by its title bar (kept on screen) and rolled up. On a phone it fills the screen, and its buttons are 44px tap targets.
+- It behaves as a modal dialog. Tab stays inside it, the arrow keys turn pages, and Escape closes only the manual and puts the cursor back in the game. Keys pressed in the manual never reach the navigator's shortcuts. It reopens on the last page you read.
+- Tests: 20 new Playwright tests per project. The test writer found two bugs, and both are fixed: focus was lost after choosing a page from Contents (Escape then closed the whole game), and the close button was 36px tall on mobile.

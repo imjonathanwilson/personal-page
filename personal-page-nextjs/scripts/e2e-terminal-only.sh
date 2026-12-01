@@ -4,7 +4,7 @@
 #   scripts/e2e-terminal-only.sh [copy-dir] [port]
 #
 # Builds the terminal-only site into out/, copies it to copy-dir, rebuilds the normal site so out/
-# is left as other runs expect, then serves the copy on `port` and runs tests/e2e/adventure.spec.ts
+# is left as other runs expect, then serves the copy on `port` and runs tests/e2e/adventure.spec.ts and manual.spec.ts
 # against it through PW_BASE_URL (which makes playwright.config skip its own webServer).
 # Needs LD_LIBRARY_PATH to include the Playwright system libs on machines that lack them.
 set -euo pipefail
@@ -26,4 +26,4 @@ trap 'kill -- "-$SERVER_PID" 2>/dev/null || true' EXIT
 until curl -sf "http://localhost:$PORT" >/dev/null; do sleep 0.5; done
 
 PW_TERMINAL_ONLY=1 PW_BASE_URL="http://localhost:$PORT" \
-  npx playwright test tests/e2e/adventure.spec.ts --reporter=line
+  npx playwright test tests/e2e/adventure.spec.ts tests/e2e/manual.spec.ts --reporter=line

@@ -33,3 +33,22 @@ export function clearSlot(slot: SaveSlot): void {
     // nothing to clear when storage is unavailable
   }
 }
+
+// The manual remembers the id of the last page read, so it reopens where the player left off.
+const manualPageKey = `${prefix}:manual-page`;
+
+export function readManualPage(): string | null {
+  try {
+    return window.localStorage.getItem(manualPageKey);
+  } catch {
+    return null;
+  }
+}
+
+export function writeManualPage(pageId: string): void {
+  try {
+    window.localStorage.setItem(manualPageKey, pageId);
+  } catch {
+    // the manual still works, it just opens on the cover next time
+  }
+}

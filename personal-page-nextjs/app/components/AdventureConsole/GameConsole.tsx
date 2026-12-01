@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import type { Effect, Engine, GameState } from "@/lib/adventure";
 import { clearSlot, readSlot, writeSlot } from "./adventureStorage";
+import ManualWindow from "./manual/ManualWindow";
 import styles from "./AdventureConsole.module.css";
 
 const MAX_LINES = 500;
+const MANUAL_COMMANDS = ["manual", "man"];
+const NEW_GAME_HINT = "New here? Type MANUAL or press the Manual button.";
 
 type LineKind = "output" | "echo" | "note";
 type ConsoleLine = { id: number; kind: LineKind; text: string };
@@ -37,6 +40,7 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
   const stickToBottomRef = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
+  const [manualOpen, setManualOpen] = useState(false);
 
   const print = (kind: LineKind, texts: string[]) => {
     const added = texts.map((text) => ({
@@ -56,6 +60,7 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
     stateRef.current = started.state;
     autosave(started.state, engine);
     print("output", started.output);
+    print("note", [NEW_GAME_HINT]);
   };
 
   useEffect(() => {
@@ -179,7 +184,19 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
     return quit;
   };
 
+  const closeManual = () => {
+    setManualOpen(false);
+    inputRef.current?.focus();
+  };
+
   const submit = (command: string) => {
+    // The manual is a UI feature: it never reaches the engine, so no turn passes and nothing autosaves.
+    if (MANUAL_COMMANDS.includes(command.toLowerCase())) {
+      print("echo", [`> ${command}`]);
+      print("note", ["(The manual opens.)"]);
+      setManualOpen(true);
+      return;
+    }
     const engine = engineRef.current;
     const state = stateRef.current;
     if (!engine || !state) return;
@@ -231,52 +248,63 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
   };
 
   return (
-    <div
-      className={styles.console}
-      data-testid="adventure-console"
-      onClick={() => {
-        if (!window.getSelection()?.toString()) inputRef.current?.focus();
-      }}
-    >
+    <>
       <div
-        ref={logRef}
-        className={styles.log}
-        role="log"
-        aria-live="polite"
-        data-testid="adventure-output"
+        className={styles.console}
+        data-testid="adventure-console"
+        onClick={() => {
+          if (!window.getSelection()?.toString()) inputRef.current?.focus();
+        }}
       >
-        <div ref={logContentRef}>
-          {lines.map((line) => (
-            <div
-              key={line.id}
-              className={`${styles.line} ${line.kind === "echo" ? styles.echo : line.kind === "note" ? styles.note : ""}`}
-            >
-              {line.text}
-            </div>
-          ))}
+        <div
+          ref={logRef}
+          className={styles.log}
+          role="log"
+          aria-live="polite"
+          data-testid="adventure-output"
+        >
+          <div ref={logContentRef}>
+            {lines.map((line) => (
+              <div
+                key={line.id}
+                className={`${styles.line} ${line.kind === "echo" ? styles.echo : line.kind === "note" ? styles.note : ""}`}
+              >
+                {line.text}
+              </div>
+            ))}
+          </div>
         </div>
+        <form className={styles.inputRow} onSubmit={onSubmit}>
+          <span className={styles.prompt} aria-hidden="true">
+            &gt;
+          </span>
+          <input
+            ref={inputRef}
+            className={styles.input}
+            data-testid="adventure-input"
+            aria-label="Adventure command"
+            type="text"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoFocus
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="send"
+          />
+          <button
+            type="button"
+            className={styles.manualButton}
+            data-testid="adventure-manual-button"
+            onClick={() => setManualOpen(true)}
+          >
+            Manual
+          </button>
+        </form>
       </div>
-      <form className={styles.inputRow} onSubmit={onSubmit}>
-        <span className={styles.prompt} aria-hidden="true">
-          &gt;
-        </span>
-        <input
-          ref={inputRef}
-          className={styles.input}
-          data-testid="adventure-input"
-          aria-label="Adventure command"
-          type="text"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onKeyDown}
-          autoFocus
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="send"
-        />
-      </form>
-    </div>
+      {manualOpen ? <ManualWindow onClose={closeManual} /> : null}
+    </>
   );
 }
