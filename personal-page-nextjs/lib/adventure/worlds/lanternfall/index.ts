@@ -31,8 +31,12 @@ function carriedLightsDead(state: GameState): boolean {
  * only lights are dead may go on anyway: the way home is then through the dark, with a fall as the risk.
  * Lantern Hall keeps the strict guard, because the vat there refills the lantern.
  */
-function canEnterDark(fromRoom: string): (state: GameState) => boolean {
-  return fromRoom === TREASURE_ROOM ? carriesLitLight : (state) => carriesLitLight(state) || carriedLightsDead(state)
+function canEnterDark(fromRoom: string, targetRoom: string): (state: GameState) => boolean {
+  // A lit light already lying in the target room (dropped there on purpose) lights the way for a player
+  // who carries none, so leaving the lantern behind can never strand them on the lit side.
+  const lightWaits = (state: GameState): boolean => state.lit.some((itemId) => state.items[itemId] === targetRoom)
+  const base = fromRoom === TREASURE_ROOM ? carriesLitLight : (state: GameState) => carriesLitLight(state) || carriedLightsDead(state)
+  return (state) => base(state) || lightWaits(state)
 }
 
 const DARK_ROOMS = new Set(ROOM_SPECS.filter((room) => room.dark).map((room) => room.id))
@@ -40,12 +44,12 @@ const DARK_ROOMS = new Set(ROOM_SPECS.filter((room) => room.dark).map((room) => 
 function buildExit(room: RoomSpec, exit: RoomSpec['exits'][number]): RoomId | ExitDef {
   const intoDark = !room.dark && DARK_ROOMS.has(exit.to)
   if (exit.condition === '') {
-    return intoDark ? { to: exit.to, when: canEnterDark(room.id), blocked: MESSAGES.darkBeyond } : exit.to
+    return intoDark ? { to: exit.to, when: canEnterDark(room.id, exit.to), blocked: MESSAGES.darkBeyond } : exit.to
   }
   const flagKey = `puzzle:${exit.condition}`
   const blocked = BLOCKED_TEXT[exit.condition] ?? GENERIC_BLOCKED
   if (intoDark) {
-    const mayEnter = canEnterDark(room.id)
+    const mayEnter = canEnterDark(room.id, exit.to)
     return { to: exit.to, when: (state) => mayEnter(state) && getFlag(state, flagKey) === true, blocked }
   }
   return { to: exit.to, when: (state) => getFlag(state, flagKey) === true, blocked }

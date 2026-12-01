@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
 import { findNode } from '../../app/content/fsTree'
+import { activate } from './fsnGestures'
 
 // Lanternfall, the text adventure shown in the terminal panel.
 // Runs against the normal build and, with PW_TERMINAL_ONLY=1 (see scripts/e2e-terminal-only.sh),
@@ -131,6 +132,59 @@ test.describe('lanternfall', () => {
     await expect.poll(async () => (await getFsnState(page)).openFilePath).toBe(GAME_PATH)
     await expect(output(page)).toContainText('LANTERNFALL', { timeout: 15_000 })
     await expect(input(page)).toBeFocused()
+  })
+
+  test('tapping through /projects to the game file opens it with a focused input (mobile)', async ({ page }, testInfo) => {
+    test.skip(TERMINAL_ONLY, 'no 3D navigator in the terminal-only build')
+    test.skip(testInfo.project.name !== 'mobile', 'the tap path is the mobile project')
+    await waitForScene(page)
+    await activate(page, '/projects')
+    await expect.poll(async () => (await getFsnState(page)).currentPath).toBe('/projects')
+    await activate(page, GAME_PATH)
+    await expect.poll(async () => (await getFsnState(page)).openFilePath).toBe(GAME_PATH)
+    await expect(page.getByTestId('adventure-console')).toBeVisible({ timeout: 15_000 })
+    await expect(output(page)).toContainText('LANTERNFALL', { timeout: 15_000 })
+    await expect(output(page)).toContainText('Tallow Pass')
+    await expect(input(page)).toBeFocused()
+  })
+
+  test('closing the game drops #play from the URL, so a reload does not reopen it', async ({ page }) => {
+    await page.goto('/#play')
+    await expect(output(page)).toContainText('LANTERNFALL', { timeout: 15_000 })
+    await page.getByTestId('terminal-file-close').click()
+    await expect(page.getByTestId('adventure-console')).toHaveCount(0)
+    expect(new URL(page.url()).hash).toBe('')
+    await page.reload()
+    await expect(page.getByTestId('terminal-panel')).toBeAttached()
+    await expect(page.getByTestId('adventure-console')).toHaveCount(0)
+  })
+
+  test('quitting the game drops #play from the URL too', async ({ page }) => {
+    await page.goto('/#play')
+    await expect(output(page)).toContainText('LANTERNFALL', { timeout: 15_000 })
+    await input(page).fill('quit')
+    await input(page).press('Enter')
+    await expect(page.getByTestId('adventure-console')).toHaveCount(0)
+    expect(new URL(page.url()).hash).toBe('')
+  })
+
+  test('the input scrolls into view on focus and when the visual viewport resizes', async ({ page }) => {
+    await openGame(page)
+    await page.evaluate(() => {
+      const calls: Array<string | undefined> = []
+      const original = HTMLElement.prototype.scrollIntoView
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, arg?: boolean | ScrollIntoViewOptions) {
+        if (this.dataset.testid === 'adventure-input') calls.push(typeof arg === 'object' ? arg.block : undefined)
+        return original.call(this, arg as ScrollIntoViewOptions)
+      }
+      ;(window as unknown as { __scrollCalls: typeof calls }).__scrollCalls = calls
+    })
+    const calls = () => page.evaluate(() => (window as unknown as { __scrollCalls: string[] }).__scrollCalls)
+    await input(page).blur()
+    await input(page).focus()
+    await expect.poll(calls).toEqual(['nearest'])
+    await page.evaluate(() => window.visualViewport?.dispatchEvent(new Event('resize')))
+    await expect.poll(calls).toEqual(['nearest', 'nearest'])
   })
 
   test('shows the opening text with a focused, labelled input', async ({ page }) => {

@@ -126,6 +126,20 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
     };
   }, []);
 
+  // Keep the input visible above a soft keyboard: on focus and whenever the visual viewport resizes.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const keepInputVisible = () => input.scrollIntoView({ block: "nearest" });
+    const viewport = window.visualViewport;
+    input.addEventListener("focus", keepInputVisible);
+    viewport?.addEventListener("resize", keepInputVisible);
+    return () => {
+      input.removeEventListener("focus", keepInputVisible);
+      viewport?.removeEventListener("resize", keepInputVisible);
+    };
+  }, []);
+
   // A load failure is rethrown in render so the error boundary shows the fallback.
   if (loadError) throw loadError;
 

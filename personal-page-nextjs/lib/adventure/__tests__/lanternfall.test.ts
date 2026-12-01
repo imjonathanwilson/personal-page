@@ -324,7 +324,7 @@ describe('lanternfall playtest regressions', () => {
 
     it('words the room text highlights are not reported as absent', () => {
       const cases: Array<[string, string]> = [
-        ['pass_road', 'examine bracket'], ['pass_road', 'examine snow'], ['cairn', 'examine stones'], ['lamp_hall', 'examine cradle'],
+        ['pass_road', 'examine bracket'], ['pass_road', 'examine snow'], ['cairn', 'examine stones'], ['lamp_hall', 'examine boots'],
         ['lodge', 'examine pegs'], ['silk_ledge', 'examine looms'],
       ]
       for (const [room, command] of cases) {

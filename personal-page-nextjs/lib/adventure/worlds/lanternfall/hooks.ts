@@ -75,6 +75,7 @@ export function roomDescription(roomId: RoomId, base: string, state: GameState, 
       if (count < treasureIds(world).length) return variants.nearly
       return variants.all
     }
+    case 'chain_gallery': return solved(state, 'p_rope') ? variants.tied : variants.loose
     case 'ice_hall': return solved(state, 'p_ice') ? variants.melted : variants.frozen
     case 'hollow': return mothsLured(state) ? variants.empty : variants.moths
     case 'eye_corridor': return solved(state, 'p_mirror') ? variants.open : variants.shut
@@ -90,6 +91,7 @@ export function itemDescription(itemId: ItemId, base: string): string | ((state:
     case 'ice_sheet': return (state) => (solved(state, 'p_ice') ? MESSAGES.iceMelted : base)
     case 'iron_ring': return (state) => (solved(state, 'p_rope') ? `${base} ${MESSAGES.ringTied}` : base)
     case 'winch': return (state) => (solved(state, 'p_ferry') ? `${base} ${MESSAGES.winchFitted}` : base)
+    case 'shade': return (state) => (solved(state, 'p_shade') ? MESSAGES.shadeSatisfied : base)
     case 'shrine_lamp': return (state) => (solved(state, 'p_shade') ? MESSAGES.shrineBurning : base)
     default: return base
   }
@@ -117,11 +119,17 @@ const searchHandler: Handler = ({ state, command }) => {
   return null
 }
 
-const putHandler: Handler = ({ state, world, command }) => {
+const putHandler: Handler = (context) => {
+  const { state, world, command } = context
   const itemId = command.direct
   const targetId = command.indirect
   if (!itemId || !targetId) return null
   if (world.items[itemId].light && world.items[targetId].container) return handled(state, [MESSAGES.flameNeedsAir])
+  if (targetId === 'great_lamp' && state.items[itemId] === 'inventory') {
+    // "put keeping in the cradle" is the same act as dropping it beneath the Great Lamp.
+    const laid = dropHandler({ state, world, command: { ...command, verb: 'drop', indirect: undefined, preposition: undefined }, random: context.random })
+    return laid ?? handled(moveItem(state, itemId, state.location), ['Dropped.'])
+  }
   if (itemId === 'crank' && targetId === 'winch' && state.items.crank === 'inventory') {
     const fitted = setFlag(moveItem(state, 'crank', 'nowhere'), 'puzzle:p_ferry', true)
     const result = award(fitted, world, 'e_ferry', [MESSAGES.crankFit])
@@ -150,7 +158,11 @@ const ringHandler: Handler = ({ state, command }) => {
   return handled(setFlag(state, 'bells:progress', 0), [...lines, MESSAGES.bellsWrongOrder])
 }
 
-const moveHandler: Handler = ({ state, command }) => {
+const moveHandler: Handler = (context) => {
+  const { state, command } = context
+  if (command.direct === 'hearth') return searchHandler({ ...context, command: { ...command, verb: 'search' } })
+  // Pushing or pulling the mirror swings it round, just like turning it.
+  if (command.direct === 'mirror') return turnHandler({ ...context, command: { ...command, verb: 'turn', direction: undefined } })
   if (command.direct !== 'dust_sheet' || state.items.amber_pane !== 'nowhere') return null
   const revealed = setFlag(moveItem(state, 'amber_pane', 'grinders_shop'), 'puzzle:p_pane', true)
   return handled(revealed, [MESSAGES.sheetMoved])
@@ -190,6 +202,13 @@ const meltHandler: Handler = ({ state, command }) => {
   return handled(melted, [MESSAGES.iceMelts])
 }
 
+/** The ice text promises patience: waiting in the Ice Hall with a flame in hand does what melt does. */
+const waitHandler: Handler = (context) => {
+  const { state, command } = context
+  if (state.location !== 'ice_hall' || solved(state, 'p_ice') || !carriesLitLight(state)) return null
+  return meltHandler({ ...context, command: { ...command, verb: 'melt', direct: 'ice_sheet' } })
+}
+
 function speakHomeward({ state, world }: HookContext): HookResult {
   if (state.location !== 'far_shore') return handled(state, [MESSAGES.homewardElsewhere])
   if (solved(state, 'p_homeward')) return handled(state, [MESSAGES.homewardOpens])
@@ -218,7 +237,9 @@ const giveHandler: Handler = ({ state, command }) => {
   if (command.indirect !== 'shade') return null
   const gift = command.direct
   if (gift === 'tallow_candle' || gift === 'founder_candle') return handled(state, [MESSAGES.shadeDeclinesCandle])
-  if (gift !== 'lantern') return null
+  if (gift !== 'lantern') {
+    return gift !== undefined && state.items[gift] === 'inventory' ? handled(state, [MESSAGES.shadeDeclinesOther]) : null
+  }
   if (state.items.lantern !== 'inventory') return handled(state, ["You aren't carrying that."])
   if (solved(state, 'p_shade')) return handled(state, [MESSAGES.shadeDone])
   if (!isLit(state, 'lantern')) return handled(state, [MESSAGES.shadeUnlit])
@@ -296,6 +317,8 @@ const HANDLERS: Record<string, Handler> = {
   pull: moveHandler,
   turn: turnHandler,
   melt: meltHandler,
+  wait: waitHandler,
+  push: moveHandler,
   say: sayHandler,
   homeward: homewardHandler,
   tie: tieHandler,
@@ -420,4 +443,11 @@ export const vocabulary: Record<string, string> = {
   uncover: 'move',
   strike: 'ring',
   knock: 'knock',
+  heat: 'melt',
+  warm: 'melt',
+  aim: 'turn',
+  point: 'turn',
+  swivel: 'turn',
+  place: 'put',
+  lay: 'put',
 }

@@ -192,6 +192,7 @@ export const ROOM_VARIANTS: {
   lamp_hall: { none: string; few: string; many: string; nearly: string; all: string; kindled: string }
   hollow: { moths: string; empty: string }
   ice_hall: { frozen: string; melted: string }
+  chain_gallery: { loose: string; tied: string }
   [roomId: string]: Record<string, string>
 } = {
   lamp_hall: {
@@ -215,6 +216,12 @@ export const ROOM_VARIANTS: {
       'A round pool lies frozen here, the ice as thick and clear as a lens. Something glints at its heart, far out of reach. The cold is enormous and patient. The only way out is west.',
     melted:
       'A shallow pool of meltwater fills the round hollow, and the cold has gone out of the room. Rime clings to the stone where the ice stood. The only way out is west.',
+  },
+  chain_gallery: {
+    loose:
+      'The gallery ends at the rim of a great shaft. Cold air breathes up from far below, and an iron ring is set in the stone with a frayed end of rope still tied to it. The path leads north to the shore and east to an alcove, and the shaft itself falls away down.',
+    tied:
+      'The gallery ends at the rim of a great shaft. Cold air breathes up from far below, and an iron ring is set in the stone with your rope knotted through it, hanging away into the dark. The path leads north to the shore and east to an alcove, and the shaft itself falls away down.',
   },
   eye_corridor: {
     shut: 'A long plain passage ends at a door of dark wood with a blank glass eye set in its centre. The eye looks back at you without interest. The corridor runs west to the sunlit shaft, and the door, when it opens, leads east.',
@@ -264,7 +271,7 @@ export const ITEM_TEXT: Record<
       "WICKWRIGHTS' LEDGER, LODGE COPY\nSpare key to the cabinet in the Mould Room: under the hearthstone, where it has always been. Apprentices, put it back.\nLantern running low? The vat in Lantern Hall holds wax enough for any wick. Fill it there, and often.\nRime gives way to a lamp's patience. Carry a flame in and wait.\nThe old Wickmaster wants a flame brought to her, and a lit one. She is particular.\nThe rat in the loft has her eye on the founder's candle again. Mind what you set down in the waxworks.\nThe carving on the hearthstone says all that needs saying. The light goes HOMEWARD. Learn the word before you need it.",
   },
   hearth: {
-    nouns: ['hearth', 'hearthstone', 'stone'],
+    nouns: ['hearth', 'hearthstone', 'stone', 'letters', 'carving'],
     roomText: '',
     adjectives: ['carved', 'loose'],
     description:
@@ -278,7 +285,7 @@ export const ITEM_TEXT: Record<
     initialText: 'A single tin star hangs from a crack between the stones, turning in the wind.',
   },
   great_lamp: {
-    nouns: ['lamp', 'cage'],
+    nouns: ['lamp', 'cage', 'cradle'],
     adjectives: ['great'],
     description:
       'The Great Lamp: a cage of dark iron as tall as two people, hung from a broken chain above a stone cradle. Every pane is gone. It will wake only when the eleven keepings lie beneath it and someone kindles it.',
@@ -361,14 +368,14 @@ export const ITEM_TEXT: Record<
     description: 'A grey dust sheet, stiff as a sail, draped over something lens-shaped in the corner. It could be moved.',
   },
   bench: {
-    nouns: ['bench', 'workbench'],
+    nouns: ['bench', 'workbench', 'engraving', 'letters'],
     roomText: '',
     adjectives: ['work'],
     description: 'A long oak workbench scarred by chisels and gone smooth in the middle. Letters are cut into its edge.',
     readable: 'THE EYE SITS AT THE EAST END OF THE WALK. TURN THE MIRROR TO FACE IT AND THE EYE WILL WAKE.',
   },
   amber_pane: {
-    nouns: ['pane', 'amber'],
+    nouns: ['pane', 'amber', 'glass'],
     adjectives: ['amber'],
     description: 'A pane of amber glass the size of a dinner tray, cloudy at the edge and clear as honey at the centre. Held up, it turns the lamplight to late afternoon.',
     initialText: 'Under the sheet lies a pane of amber glass in a worn frame.',
@@ -584,6 +591,8 @@ export const MESSAGES = {
   iceMelted: 'The ice has slumped into a shallow pool of meltwater, and the cold has gone out of the room.',
   ringTied: 'Your rope is knotted through it now and hangs away into the shaft.',
   shrineBurning: 'A small bronze shrine lamp in the wall bracket, burning with a steady golden flame. Words are cut in the stone beneath it.',
+  shadeDeclinesOther: 'The shade looks at it, then at you, and shakes her head gently. It is a lit lantern she is waiting for.',
+  shadeSatisfied: 'A woman made of lamplight and patience, with a wickmaster\'s apron and her hands cupped around nothing. Her shrine lamp burns behind her, and she looks content.',
   shadeDone: 'She smiles and shakes her head. She has given what she had to give.',
   kindleNothing: 'There is nothing here to kindle.',
   lightLampHint: 'The Great Lamp is not lit like a candle. It must be kindled, and only once its keepings are home.',

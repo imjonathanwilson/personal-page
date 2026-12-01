@@ -1,13 +1,26 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useFsn } from "../FsnScene";
 
 export const ADVENTURE_PATH = "/projects/lanternfall";
 
 // Visiting /#play opens the game and un-minimizes the terminal (also on later hash changes).
 export function usePlayDeepLink() {
-  const { openFile, setTerminalMinimized } = useFsn();
+  const { openFile, setTerminalMinimized, openFilePath } = useFsn();
+  const wasPlayingRef = useRef(false);
+  // Closing or quitting the game drops #play from the URL, so a reload does not open it again.
+  useEffect(() => {
+    const playing = openFilePath === ADVENTURE_PATH;
+    if (wasPlayingRef.current && !playing && window.location.hash === "#play") {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+    wasPlayingRef.current = playing;
+  }, [openFilePath]);
   useEffect(() => {
     const openIfRequested = () => {
       if (window.location.hash !== "#play") return;
