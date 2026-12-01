@@ -62,3 +62,15 @@
   - "Which do you mean?" and "What do you want to unlock?" can be answered with a single word.
   - `again`/`g` repeats the last command.
 - Tests: 508 unit tests. The world tests caught 16 of 17 deliberate mutations; the one that survived is behaviourally equivalent.
+
+## 2026-12-01 — M4 site integration
+- Lanternfall is a file at `/projects/lanternfall` in the 3D navigator. Opening it runs the game in the terminal panel. `/#play` deep-links straight into the game, and the "Play Lanternfall" link in the terminal does the same in the terminal-only build.
+- The engine and world load on first open, in their own chunk. If that download fails, an error boundary shows a retry message inside the panel and the rest of the site keeps working.
+- Progress autosaves to browser storage after every command, so closing the panel, quitting or reloading resumes where you were. `save`/`restore` use a separate slot.
+- Keyboard handlers across the site now ignore keys typed into text inputs, so typing `n` or Escape in the game doesn't move the navigator.
+- On mobile the log is shorter, so the input stays on screen. The log stays pinned to the newest line, even when a late font load makes the text reflow.
+- `lanternfall` replaced the `monitoring-dashboard` placeholder, so the projects grid keeps four files.
+- Tests:
+  - 35 new Playwright tests per project, covering opening, typing isolation, history, quit and resume, the deep link, restart, save and restore, lazy loading, the failed-download path and auto-scroll.
+  - Full suite: 116 passed, 20 skipped, including the original 81/19.
+  - The terminal-only build has its own script, `scripts/e2e-terminal-only.sh`: 30 passed, 6 skipped. The skips are navigator-only tests.

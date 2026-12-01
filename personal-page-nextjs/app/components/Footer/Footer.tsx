@@ -1,13 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { isTypingTarget } from '../isTypingTarget'
 import styles from './Footer.module.css'
 
 export default function Footer() {
   const [message, setMessage] = useState('[Press any key to continue...]')
 
   useEffect(() => {
-    const handleKeyDown = () => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target)) return
+
       // Change message immediately
       setMessage('Command not found. Type "help" for options.')
 

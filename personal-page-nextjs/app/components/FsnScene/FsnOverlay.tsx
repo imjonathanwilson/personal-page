@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { findNode, parentPath } from '../../content/fsTree'
 import type { FsNode } from '../../content/fsTree'
+import { isTypingTarget } from '../isTypingTarget'
 import { useFsn } from './FsnStore'
 import FsnMenuBar from './FsnMenuBar'
 import styles from './FsnOverlay.module.css'
@@ -37,14 +38,7 @@ export default function FsnOverlay() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      const active = document.activeElement
-      if (
-        active instanceof HTMLInputElement ||
-        active instanceof HTMLTextAreaElement ||
-        active instanceof HTMLSelectElement
-      ) {
-        return
-      }
+      if (isTypingTarget(event.target)) return
       if (openFilePath) closeFile()
       else goUp()
     }

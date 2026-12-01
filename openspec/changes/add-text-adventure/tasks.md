@@ -34,13 +34,13 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 3.5 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M4. Site integration
-- [ ] 4.1 `AdventureConsole` (scrollback, input, history, saves in localStorage)
-- [ ] 4.2 `fsTree` program node, `TerminalContent` branch, `InfoContent` listing
-- [ ] 4.3 `/#play` deep link; mobile layout
-- [ ] 4.3a Lazy-load the engine and world (dynamic import on first open), and wrap `AdventureConsole` in an error boundary so a game crash never takes down the 3D site
-- [ ] 4.4 Update the existing fsn icon-kind expectation
-- [ ] 4.5 Playwright specs (chromium and mobile; `NEXT_PUBLIC_FSN=0` build)
-- [ ] 4.6 Orchestrator verification against the spec, then post-mortem and local commit
+- [x] 4.1 `AdventureConsole` (scrollback, input, history, saves in localStorage)
+- [x] 4.2 `fsTree` program node, `TerminalContent` branch, `InfoContent` listing
+- [x] 4.3 `/#play` deep link; mobile layout
+- [x] 4.3a Lazy-load the engine and world (dynamic import on first open), and wrap `AdventureConsole` in an error boundary so a game crash never takes down the 3D site
+- [x] 4.4 Update the existing fsn icon-kind expectation
+- [x] 4.5 Playwright specs (chromium and mobile; `NEXT_PUBLIC_FSN=0` build)
+- [x] 4.6 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M5. Adversarial playtest
 - [ ] 5.1 Playtest, verify and fix rounds until two rounds in a row find nothing new

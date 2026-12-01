@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { findNode, fsTree } from '../../content/fsTree'
+import { isTypingTarget } from '../isTypingTarget'
 import { useFsn } from './FsnStore'
 import styles from './FsnMenuBar.module.css'
 
@@ -158,7 +159,7 @@ export default function FsnMenuBar({ children }: { children?: ReactNode }) {
       setOpenState(null)
     }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || isTypingTarget(event.target)) return
       if (aboutOpen) {
         event.stopPropagation()
         setAboutOpen(false)

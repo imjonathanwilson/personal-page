@@ -5,6 +5,7 @@ export type FsNode = {
   children?: FsNode[] // dirs only
   body?: string // file text shown in terminal
   href?: string // .lnk files open this URL
+  program?: 'adventure' // files that open an interactive program in the terminal instead of body/href
   size: number // files: body length (or href length); dirs: sum of children sizes
 }
 
@@ -25,7 +26,6 @@ export const projectNames = [
   'infrastructure-automation',
   'cloud-security-tools',
   'devops-pipelines',
-  'monitoring-dashboard',
 ]
 
 export const skillsText = {
@@ -51,6 +51,10 @@ function link(name: string, href: string): FsNode {
   return { name, type: 'file', path: `/${name}`, href, size: href.length }
 }
 
+function program(name: string, kind: NonNullable<FsNode['program']>, description: string): FsNode {
+  return { name, type: 'file', path: `/${name}`, body: description, program: kind, size: description.length }
+}
+
 function dir(name: string, children: FsNode[]): FsNode {
   const path = `/${name}`
   const rebased = children.map((child) => rebase(child, path))
@@ -66,7 +70,10 @@ const root = dir('', [
   dir(
     'projects',
     // TODO: real description
-    projectNames.map((name) => file(name, `${name} — description coming soon`)),
+    [
+      ...projectNames.map((name) => file(name, `${name} — description coming soon`)),
+      program('lanternfall', 'adventure', 'Lanternfall: a text adventure. Type commands to play.'),
+    ],
   ),
   dir('skills', [
     file('languages.txt', skillsText.languages),
