@@ -71,6 +71,7 @@ const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null),
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
 const CLAUSE_WORDS = ['and', 'then']
 const TURN_LINKS = ['to', 'toward', 'towards']
+const GROUND_WORDS = ['floor', 'ground']
 const SIMPLE_ONLY = 'I only understand one simple command at a time.'
 
 function tokenize(input: string): string[] {
@@ -122,8 +123,9 @@ function failedNoun(
     return { ok: false, message: 'You look like someone who has been out in the cold too long.' }
   }
   const shown = phrase.join(' ')
-  // A word that names a real item is never scenery: the item is simply not here.
-  const namesRealItem = Object.values(world.items).some((item) => item.nouns.includes(head))
+  // A word that names a portable item is a thing you could carry, so it is simply not here. A word that
+  // names only a fixture elsewhere ("bench" is also in the Lens-Grinders' Shop) is scenery when this room prints it.
+  const namesRealItem = Object.values(world.items).some((item) => item.portable && item.nouns.includes(head))
   if (hasLight(state, world) && !namesRealItem) {
     const words = sceneryWords(state, world, scope)
     const mentioned = words.has(head) || words.has(`${head}s`) || (singular(head) !== null && words.has(singular(head) as string))
@@ -241,6 +243,19 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   if (verb === 'look' && rest.length > 0) {
     verb = 'examine'
     if (PREPOSITIONS.includes(rest[0] as Preposition)) rest = rest.slice(1)
+  }
+
+  // "put lantern down", "put lantern on the floor" and "drop lantern on the ground" are all "drop lantern".
+  if ((verb === 'put' || verb === 'drop') && rest.length > 1) {
+    const last = rest[rest.length - 1]
+    const beforeLast = rest[rest.length - 2]
+    if (last === 'down') {
+      rest = rest.slice(0, -1)
+      verb = 'drop'
+    } else if (GROUND_WORDS.includes(last) && (beforeLast === 'on' || beforeLast === 'onto' || beforeLast === 'in') && rest.length > 2) {
+      rest = rest.slice(0, -2)
+      verb = 'drop'
+    }
   }
 
   const command: ParsedCommand = { verb, raw }

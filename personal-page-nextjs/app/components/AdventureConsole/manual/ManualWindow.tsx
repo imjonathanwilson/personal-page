@@ -304,7 +304,16 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
       : undefined;
 
   return createPortal(
-    <div className={styles.backdrop}>
+    <div
+      className={styles.backdrop}
+      onMouseDown={(event) => {
+        // A press on the bare backdrop would move focus to the body, and the dialog's key handler
+        // (Escape, page turning, Tab) would stop hearing keys. Keep focus inside the window.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        dialogRef.current?.focus();
+      }}
+    >
       <div
         ref={dialogRef}
         className={`${styles.window} ${shaded && !isMobile ? styles.shaded : ""}`}

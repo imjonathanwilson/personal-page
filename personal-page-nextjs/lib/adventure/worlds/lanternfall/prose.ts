@@ -156,7 +156,7 @@ export const ROOM_TEXT: Record<string, { description: string; brief?: string }> 
   },
   cenotaph: {
     description:
-      'A stone bench and an empty lamp-bracket face a wall where a name has been chiselled and never finished. Beside the bench stands a woman made of no more than lamplight and patience, hands cupped around nothing, waiting like someone whose guest is only slightly late. The passage leads west.',
+      'A stone bench and an empty lamp-bracket face a wall where a name has been chiselled and never finished. A bronze lamp waits in the bracket, words cut beneath it. Beside the bench stands a woman of lamplight and patience, hands cupped around nothing, waiting like someone whose guest is only slightly late. The passage leads west.',
   },
   shaft_mid: {
     description:
@@ -193,6 +193,7 @@ export const ROOM_VARIANTS: {
   hollow: { moths: string; empty: string }
   ice_hall: { frozen: string; melted: string }
   chain_gallery: { loose: string; tied: string }
+  north_landing: { high: string; fitted: string; drained: string }
   [roomId: string]: Record<string, string>
 } = {
   lamp_hall: {
@@ -223,6 +224,24 @@ export const ROOM_VARIANTS: {
     tied:
       'The gallery ends at the rim of a great shaft. Cold air breathes up from far below, and an iron ring is set in the stone with your rope knotted through it, hanging away into the dark. The path leads north to the shore and east to an alcove, and the shaft itself falls away down.',
   },
+  grinders_shop: {
+    covered:
+      'Spectacle blanks, grinding wheels and tins of red rouge fill this narrow shop. A long workbench carries an engraving along its edge, and a dust sheet lies in the corner over something the size of a lens-frame. The doorway leads east to the daylight.',
+    bare:
+      'Spectacle blanks, grinding wheels and tins of red rouge fill this narrow shop. A long workbench carries an engraving along its edge, and a grey dust sheet lies dragged aside in the corner. The doorway leads east to the daylight.',
+  },
+  wreck_hall: {
+    glint:
+      'The Deep Lamp lies where it fell, its cage split like a dropped egg and its panes ground to a drift of shards. A faint gleam of gold shows somewhere in the glass. The only way out is west.',
+    searched:
+      'The Deep Lamp lies where it fell, its cage split like a dropped egg and its panes ground to a drift of shards. The only way out is west.',
+  },
+  cenotaph: {
+    waiting:
+      'A stone bench and an empty lamp-bracket face a wall where a name has been chiselled and never finished. A bronze lamp waits in the bracket, words cut beneath it. Beside the bench stands a woman of lamplight and patience, hands cupped around nothing, waiting like someone whose guest is only slightly late. The passage leads west.',
+    kept:
+      'A stone bench and a bracket holding a small burning lamp face a wall where a name has been chiselled and never finished. Words are cut beneath the lamp. Beside the bench stands a woman of lamplight and patience, her hands at rest, watching the flame like someone whose guest has come. The passage leads west.',
+  },
   eye_corridor: {
     shut: 'A long plain passage ends at a door of dark wood with a blank glass eye set in its centre. The eye looks back at you without interest. The corridor runs west to the sunlit shaft, and the door, when it opens, leads east.',
     open: 'A long plain passage ends at a door of dark wood, standing open now. The glass eye in its centre is bright and awake, and beyond the doorway to the east a vault glitters. The corridor runs west to the sunlit shaft.',
@@ -233,6 +252,8 @@ export const ROOM_VARIANTS: {
   },
   north_landing: {
     high: 'A stone stage juts onto the black Mere, with the water lapping close. A chain runs south over it into the dark, beside a winch with no handle and a signboard. Steps go down into the water. A door opens east, a shingle path leads west, and the cellars lie north.',
+    fitted:
+      'A stone stage juts onto the black Mere, with the water lapping close. A chain runs south over it into the dark, beside a winch with its crank fitted and a signboard. Steps go down into the water. A door opens east, a shingle path leads west, and the cellars lie north.',
     drained:
       'A stone stage juts onto the black Mere, which has dropped a body-length down the walls and left a tide line of green. A chain runs south over it into the dark, beside a winch and a signboard. Dry steps go down into the silt. A door opens east, a shingle path leads west, and the cellars lie north.',
   },
@@ -397,7 +418,7 @@ export const ITEM_TEXT: Record<
     nouns: ['hood'],
     adjectives: ['mothsilk', 'moth', 'silk'],
     description: 'A hood of moth-silk, pale as breath and weighing nothing at all. It glimmers faintly when you hold it up to the light.',
-    initialText: 'A pale silk hood lies on the floor, in the thick of the moth-drift.',
+    initialText: 'A pale silk hood lies on the floor of the hollow.',
   },
   graffiti: {
     nouns: ['graffiti', 'writing', 'words'],
@@ -469,7 +490,7 @@ export const ITEM_TEXT: Record<
   shrine_lamp: {
     nouns: ['lamp', 'words', 'stone', 'inscription'],
     adjectives: ['shrine'],
-    roomText: 'A small bronze lamp waits in a wall bracket, words cut beneath it.',
+    roomText: '',
     description: 'A small bronze shrine lamp in the wall bracket, its bowl empty and dry. Words are cut in the stone beneath it.',
     readable: 'A FLAME KEPT IS A PROMISE KEPT.',
   },
@@ -587,6 +608,9 @@ export const MESSAGES = {
   blockedHomeward: 'The ring-door stays shut until someone speaks the word it wants.',
   blockedRope: 'The shaft below is far too deep to climb unaided. A rope fixed to something solid might serve.',
   tuningRings: 'The silver bell rings once, very true, and the note hangs in the air for a long while.',
+  keepingHome: 'The keepings that lie beneath the Great Lamp are home now, and stay there.',
+  shardsEmptied: 'A drift of glass shards, thousands of them, from the panes of the Deep Lamp. You have turned them over and found what they hid.',
+  sheetAside: 'A grey dust sheet, stiff as a sail, dragged aside into a heap against the wall.',
   winchFitted: 'The crank sits in its socket now, and the chain beyond it hums faintly.',
   iceMelted: 'The ice has slumped into a shallow pool of meltwater, and the cold has gone out of the room.',
   ringTied: 'Your rope is knotted through it now and hangs away into the shaft.',

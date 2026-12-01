@@ -109,6 +109,14 @@ The main world SHALL block every move from a lit room into a dark room unless th
 - **WHEN** the player carries only a dead lantern in Lantern Hall and tries to go down
 - **THEN** the light-guard message is printed and the player stays, because the vat in that room refills the lantern
 
+#### Scenario: Keepings stay home
+- **WHEN** a keeping has scored in Lantern Hall and the player types `take` for it or `take all` there
+- **THEN** it stays in the hall and the game says the keepings are home
+
+#### Scenario: Natural phrasings of dropping
+- **WHEN** the player types `put lantern down`, `put lantern on the floor` or `drop lantern on the ground`
+- **THEN** the lantern is dropped, as with `drop lantern`
+
 ### Requirement: Soft death
 A world MAY declare a respawn room. When it does, a fatal fall SHALL move the player there with their inventory, increase the death count by one, cost no points, and let the game continue. When a world declares no respawn room, a fatal fall SHALL end the game.
 

@@ -23,6 +23,9 @@ async function loadEngine(): Promise<Engine> {
   return createEngine(lanternfallWorld);
 }
 
+const LOADING_NOTE =
+  "(The game is still loading. Your command is kept; press Enter again in a moment.)";
+
 function newSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -216,6 +219,12 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
     event.preventDefault();
     const command = draft.trim();
     if (!command) return;
+    const ready = engineRef.current !== null && stateRef.current !== null;
+    if (!ready && !MANUAL_COMMANDS.includes(command.toLowerCase())) {
+      // Keep what was typed: the game is still loading, and a silently eaten command looks like a bug.
+      print("note", [LOADING_NOTE]);
+      return;
+    }
     setDraft("");
     historyRef.current.push(command);
     historyIndexRef.current = null;

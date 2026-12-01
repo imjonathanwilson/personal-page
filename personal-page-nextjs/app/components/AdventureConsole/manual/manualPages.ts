@@ -65,17 +65,17 @@ const MOTH_ART = String.raw`
 `;
 
 const MAP_ART = String.raw`
-                   N
-                   ^
-                   |
-            +--------------+
-            | LANTERN HALL |
-            +------+-------+
-                   |
- +--------+  +-----+-----+  +--------+
- | LODGE  +--+ PASS ROAD +--+ CAIRN  |
- +--------+  +-----------+  +--------+
-                    (start)
+                    N
+                    ^
+                    |
+             +--------------+
+             | LANTERN HALL |
+             +------+-------+
+                    |
+ +--------+  +------+--------+  +--------+
+ | LODGE  +--+ WINDWARD PASS +--+ CAIRN  |
+ +--------+  +---------------+  +--------+
+                  (start)
 `;
 
 const SAMPLE_MAP_NOTE = "A map of the three rooms and the road";

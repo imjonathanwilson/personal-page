@@ -4,7 +4,7 @@ import {
 } from '../../helpers.ts'
 import { bareName, capitalize } from '../../state.ts'
 import type { GameState, Hook, HookContext, HookResult, ItemId, RoomId, WorldDef } from '../../types.ts'
-import { ROOM_SPECS } from './data.ts'
+import { ROOM_SPECS, TREASURE_ROOM } from './data.ts'
 import { MESSAGES, RAT_ESCAPES, ROOM_VARIANTS } from './prose.ts'
 
 type Handler = (context: HookContext) => HookResult | null
@@ -80,7 +80,12 @@ export function roomDescription(roomId: RoomId, base: string, state: GameState, 
     case 'hollow': return mothsLured(state) ? variants.empty : variants.moths
     case 'eye_corridor': return solved(state, 'p_mirror') ? variants.open : variants.shut
     case 'bell_vault': return solved(state, 'p_bells') ? variants.open : variants.shut
-    case 'north_landing': return solved(state, 'p_sluice') ? variants.drained : variants.high
+    case 'north_landing':
+      if (solved(state, 'p_sluice')) return variants.drained
+      return solved(state, 'p_ferry') ? variants.fitted : variants.high
+    case 'grinders_shop': return state.items.amber_pane === 'nowhere' ? variants.covered : variants.bare
+    case 'wreck_hall': return state.items.last_link === 'nowhere' ? variants.glint : variants.searched
+    case 'cenotaph': return solved(state, 'p_shade') ? variants.kept : variants.waiting
     default: return base
   }
 }
@@ -90,6 +95,8 @@ export function itemDescription(itemId: ItemId, base: string): string | ((state:
   switch (itemId) {
     case 'ice_sheet': return (state) => (solved(state, 'p_ice') ? MESSAGES.iceMelted : base)
     case 'iron_ring': return (state) => (solved(state, 'p_rope') ? `${base} ${MESSAGES.ringTied}` : base)
+    case 'shards': return (state) => (state.items.last_link === 'nowhere' ? base : MESSAGES.shardsEmptied)
+    case 'dust_sheet': return (state) => (state.items.amber_pane === 'nowhere' ? base : MESSAGES.sheetAside)
     case 'winch': return (state) => (solved(state, 'p_ferry') ? `${base} ${MESSAGES.winchFitted}` : base)
     case 'shade': return (state) => (solved(state, 'p_shade') ? MESSAGES.shadeSatisfied : base)
     case 'shrine_lamp': return (state) => (solved(state, 'p_shade') ? MESSAGES.shrineBurning : base)
@@ -265,22 +272,36 @@ const lightHandler: Handler = ({ state, command }) => {
   return null
 }
 
+/** A keeping that has scored and lies in Lantern Hall is home for good (amendment 2). */
+function isKeepingHome(state: GameState, itemId: ItemId): boolean {
+  return state.awarded.includes(`treasure:${itemId}`) && state.items[itemId] === TREASURE_ROOM
+}
+
 const takeHandler: Handler = ({ state, world, command }) => {
-  const hoodHere = state.items.silk_hood === state.location
+  const hoodCovered = state.items.silk_hood === state.location && !mothsLured(state)
   if (command.direct === 'silk_hood') {
     if (state.items.silk_hood === 'inventory') return null
     return mothsLured(state) ? pass(state, [MESSAGES.hoodFree]) : handled(state, [MESSAGES.hoodCovered])
   }
-  if (command.all && hoodHere && !mothsLured(state)) {
-    // Take everything except the hood, which the moths still cover.
+  if (command.direct !== undefined && isKeepingHome(state, command.direct)) return handled(state, [MESSAGES.keepingHome])
+  if (command.all && (hoodCovered || state.location === TREASURE_ROOM)) {
+    // Take everything except the hood, which the moths still cover, and the keepings already home.
     let current = state
     const lines: string[] = []
+    let keepingsLeft = false
     for (const item of Object.values(world.items)) {
-      if (item.id === 'silk_hood' || !item.portable || current.items[item.id] !== state.location) continue
+      if (!item.portable || current.items[item.id] !== state.location) continue
+      if (item.id === 'silk_hood' && hoodCovered) continue
+      if (isKeepingHome(state, item.id)) {
+        keepingsLeft = true
+        continue
+      }
       current = moveItem(current, item.id, 'inventory')
       lines.push(`${capitalize(bareName(item))}: Taken.`)
     }
-    return handled(current, [...lines, MESSAGES.hoodCovered])
+    if (hoodCovered) lines.push(MESSAGES.hoodCovered)
+    if (keepingsLeft) lines.push(MESSAGES.keepingHome)
+    return handled(current, lines)
   }
   return null
 }

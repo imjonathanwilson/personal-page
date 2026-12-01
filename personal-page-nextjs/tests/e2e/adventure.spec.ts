@@ -422,6 +422,56 @@ test.describe('lanternfall', () => {
     }
   })
 
+  test('a command typed while the game is still loading is kept, not swallowed', async ({ page, browser, baseURL }) => {
+    const chunks = await findGameChunks(browser, baseURL!)
+    expect(chunks.length).toBeGreaterThan(0)
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await ensureTerminalOpen(page)
+    await page.route((url) => chunks.includes(url.toString()), async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+      await route.continue()
+    })
+    await page.evaluate(() => {
+      window.location.hash = '#play'
+    })
+    await expect(input(page)).toBeVisible({ timeout: 15_000 })
+    await input(page).fill('west')
+    await input(page).press('Enter')
+    await expect(output(page)).toContainText('still loading')
+    await expect(input(page)).toHaveValue('west')
+    await expect(output(page)).toContainText('LANTERNFALL', { timeout: 15_000 })
+    await input(page).press('Enter')
+    await expect(output(page).getByText('> west', { exact: true })).toHaveCount(1)
+    await expect(output(page)).toContainText("Wickwrights' Lodge")
+  })
+
+  test('a click on the manual backdrop keeps the keyboard in the manual, so Escape closes only the manual', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'the manual window covers the whole viewport on mobile')
+    await openGame(page)
+    await page.getByTestId('adventure-manual-button').click()
+    const manualWindow = page.getByTestId('manual-window')
+    await expect(manualWindow).toBeVisible()
+    await page.mouse.click(5, 5)
+    const focusInside = await page.evaluate(() => document.activeElement?.closest('[data-testid="manual-window"]') !== null)
+    expect(focusInside).toBe(true)
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByTestId('manual-page')).not.toHaveAttribute('data-page-id', 'cover')
+    await page.keyboard.press('Escape')
+    await expect(manualWindow).toHaveCount(0)
+    await expect(page.getByTestId('adventure-console')).toBeVisible()
+    if (!TERMINAL_ONLY) expect((await getFsnState(page)).openFilePath).toBe(GAME_PATH)
+  })
+
+  test('a double-click on the Manual button does not leave the game one Escape from closing', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'the manual window covers the whole viewport on mobile')
+    await openGame(page)
+    await page.getByTestId('adventure-manual-button').dblclick({ force: true })
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('manual-window')).toHaveCount(0)
+    await expect(page.getByTestId('adventure-console')).toBeVisible()
+  })
+
   test('the fsn tree still lists the game as a project file', async () => {
     test.skip(TERMINAL_ONLY, 'tree data is build independent; checked once')
     const node = findNode(GAME_PATH)
