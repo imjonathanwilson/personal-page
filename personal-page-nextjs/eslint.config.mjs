@@ -18,6 +18,34 @@ const nodeBuiltinPatterns = [
   },
 ];
 
+const BROWSER_GLOBALS = ["window", "document", "localStorage", "sessionStorage", "navigator"];
+const NONDETERMINISTIC_MESSAGE = "lib/adventure engine code must be deterministic and I/O free.";
+
+const restrictedGlobals = [
+  ...BROWSER_GLOBALS.map((name) => ({ name, message: FRAMEWORK_MESSAGE })),
+  ...["crypto", "process", "Buffer", "setTimeout", "setInterval", "globalThis", "performance", "Intl"].map((name) => ({
+    name,
+    message: NONDETERMINISTIC_MESSAGE,
+  })),
+];
+
+const restrictedProperties = [
+  { object: "Math", property: "random", message: "Use the engine's seeded rng." },
+  { object: "Date", property: "now", message: NONDETERMINISTIC_MESSAGE },
+  { object: "performance", property: "now", message: NONDETERMINISTIC_MESSAGE },
+];
+
+const restrictedSyntax = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: NONDETERMINISTIC_MESSAGE,
+  },
+  {
+    selector: "CallExpression[callee.name='Date']",
+    message: NONDETERMINISTIC_MESSAGE,
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -36,13 +64,9 @@ const eslintConfig = defineConfig([
         "error",
         { patterns: [...frameworkPatterns, ...nodeBuiltinPatterns] },
       ],
-      "no-restricted-globals": [
-        "error",
-        ...["window", "document", "localStorage", "sessionStorage", "navigator"].map((name) => ({
-          name,
-          message: FRAMEWORK_MESSAGE,
-        })),
-      ],
+      "no-restricted-globals": ["error", ...restrictedGlobals],
+      "no-restricted-properties": ["error", ...restrictedProperties],
+      "no-restricted-syntax": ["error", ...restrictedSyntax],
     },
   },
   {
@@ -50,6 +74,9 @@ const eslintConfig = defineConfig([
     files: ["lib/adventure/cli.ts", "lib/adventure/**/__tests__/**/*.ts", "lib/adventure/**/*.test.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: frameworkPatterns }],
+      "no-restricted-globals": "off",
+      "no-restricted-properties": "off",
+      "no-restricted-syntax": "off",
     },
   },
 ]);

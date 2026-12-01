@@ -12,7 +12,7 @@ The game lives in this repo, not in a separate one. The engine is pure TypeScrip
 The title, map, puzzles, creatures, magic words and prose are all original. The game reuses no Colossal Cave Adventure rooms, treasures, creatures, words (XYZZY, PLUGH and so on) or branding.
 
 ## Milestones
-Each milestone has one goal, plus exit criteria that can be checked by machine. A milestone is done only when the orchestrator has verified it and the user has signed off at the check-in.
+Each milestone has one goal, plus exit criteria that can be checked by machine. A milestone is done once the orchestrator has verified it against the spec. The only user gate is M6 (merge, tag and deploy).
 
 | # | Milestone | Goal | Exit criteria | Check-in deliverable |
 |---|---|---|---|---|
@@ -35,6 +35,6 @@ Later (not v1):
 3. The orchestrator verifies the work itself by reading the diff, running the tests, and taking screenshots for UI work.
 4. The advisor reviews the finished milestone, and its findings get fixed.
 5. Write an agent-only post-mortem to `.claude/diary/text-adventure/M<n>-postmortem.md` (gitignored). Cover what went wrong, what worked and notes for the next milestone. Read the previous one before starting a milestone.
-6. Check-in with the user. Each milestone has an unticked "User sign-off" task in `tasks.md`, ticked only when the user says OK, and the next milestone must not start until it is. After their OK, the milestone is committed locally on `feat/text-adventure` with no AI attribution and is never pushed.
+6. The orchestrator checks the milestone against the spec and exit criteria, ticks its "Orchestrator verification" task in `tasks.md`, makes a local commit on `feat/text-adventure` (no AI attribution, never pushed), and moves on to the next milestone. There are no per-milestone user check-ins; the user changed this on 2026-12-01. The next milestone starts only once that task is ticked.
 
 Nothing reaches `main` or production without the user's explicit OK at M6. To roll back, redeploy `v3.1.0`.

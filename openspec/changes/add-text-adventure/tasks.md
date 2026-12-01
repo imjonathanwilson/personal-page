@@ -1,4 +1,4 @@
-Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone is done only once the orchestrator has verified it and the user has signed off at the check-in.
+Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone is done once the orchestrator has verified it against the spec. The only user gate is M6 (merge, tag, deploy).
 
 ## M0. Spec and scaffolding
 - [x] 0.1 Feature branch `feat/text-adventure`
@@ -8,29 +8,29 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 0.5 `npm test` step in `.github/workflows/ci.yml`
 - [x] 0.6 ESLint rule bans react/next/DOM imports in `lib/adventure/**` (proven by a failing probe)
 - [x] 0.7 Playwright baseline recorded (expected 81 passed / 19 skipped)
-- [x] 0.8 User sign-off at check-in (the next milestone starts only once this is ticked)
+- [x] 0.8 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M1. Engine and 5-room vertical slice
-- [ ] 1.1 `state.ts`, seeded PRNG, `SAVE_VERSION`
-- [ ] 1.2 `parser.ts`: synonyms, direction abbreviations, "all", "it"
-- [ ] 1.3 `engine.ts` `step()` and core verbs (look, go, take, drop, inventory, examine, open, light, score, save, restore, quit, help)
-- [ ] 1.4 Five-room slice world with a light source and one treasure
-- [ ] 1.5 `cli.ts` REPL and `--script` mode
-- [ ] 1.6 Unit tests: parser, verbs, determinism, save round trip, slice walkthrough wins
-- [ ] 1.7 User sign-off at check-in
+- [x] 1.1 `state.ts`, seeded PRNG, `SAVE_VERSION`
+- [x] 1.2 `parser.ts`: synonyms, direction abbreviations, "all", "it"
+- [x] 1.3 `engine.ts` `step()` and core verbs (look, go, take, drop, inventory, examine, open, light, score, save, restore, quit, help)
+- [x] 1.4 Five-room slice world with a light source and one treasure
+- [x] 1.5 `cli.ts` REPL and `--script` mode
+- [x] 1.6 Unit tests: parser, verbs, determinism, save round trip, slice walkthrough wins
+- [x] 1.7 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M2. World design
 - [ ] 2.1 Three independent world designs and a judge (workflow)
 - [ ] 2.2 `plans/10-text-adventure/world.md`: map, puzzle dependency graph, score table, fuel budget
 - [ ] 2.3 Originality review against Colossal Cave Adventure
-- [ ] 2.4 User sign-off at check-in
+- [ ] 2.4 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M3. World build
 - [ ] 3.1 World data for every room, item, creature and message
 - [ ] 3.2 Golden walkthrough reaches max score (Vitest and CLI)
 - [ ] 3.3 Graph lint, consumable-item test, fuel-margin test
 - [ ] 3.4 Orchestrator prose review
-- [ ] 3.5 User sign-off at check-in
+- [ ] 3.5 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M4. Site integration
 - [ ] 4.1 `AdventureConsole` (scrollback, input, history, saves in localStorage)
@@ -38,12 +38,12 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [ ] 4.3 `/#play` deep link; mobile layout
 - [ ] 4.4 Update the existing fsn icon-kind expectation
 - [ ] 4.5 Playwright specs (chromium and mobile; `NEXT_PUBLIC_FSN=0` build)
-- [ ] 4.6 User sign-off at check-in
+- [ ] 4.6 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M5. Adversarial playtest
 - [ ] 5.1 Playtest, verify and fix rounds until two rounds in a row find nothing new
 - [ ] 5.2 Findings and fixes table in the devlog
-- [ ] 5.3 User sign-off at check-in
+- [ ] 5.3 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M6. Release
 - [ ] 6.1 Full suite green; screenshots

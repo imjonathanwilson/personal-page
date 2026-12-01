@@ -20,3 +20,17 @@
   - `__tests__/boundary.test.ts` checks the rule through the ESLint API. It has 9 tests, and 4 of them fail when the rule is removed.
 - In the root `.gitignore`, `lib/` became `/lib/`. The Python template entry had been ignoring `personal-page-nextjs/lib/`.
 - There's no YAML parser on this machine, so I checked the `ci.yml` diff by eye. It's a four-line step that matches the indentation of the steps around it.
+
+## 2026-12-01 — M1 engine and 5-room slice
+- I wrote the contract in `lib/adventure/types.ts`. It makes `GameState` plain JSON and keeps the rng inside it (mulberry32). Saves are tagged with the world id and version. Hosts handle save, restore and quit through effects. Hooks are pure and run room, then direct item, then indirect item, then world.
+- Agents built the engine, parser, verbs, scoring, saves, transcript runner and CLI. Two agents worked in parallel: one implemented, while the other wrote tests from the contract only, without reading the code.
+- Slice world (a permanent test fixture): 5 rooms, a lantern with fuel, a locked tin box, two keys for the ambiguity case, and one treasure. The golden walkthrough wins with 15/15 in 18 turns.
+- Second pass:
+  - The engine's own state moved out of `flags` into typed fields: `containers`, `moved` and `verbose`.
+  - Worlds can now add their own verbs, magic words and `say` text.
+  - Added 17 placeholder verbs with neutral default responses.
+  - Added a hook fixture world.
+- Determinism lint: engine files may not use `Math.random`, `Date`, `performance`, `process`, timers or `globalThis`.
+- Mutation check: of 12 deliberate bugs, 10 were caught at first. Two slipped through: a `wait` that changed its input state, and treasure points awarded every turn. Both are now caught. I added a sweep test that runs every verb against a frozen state at 8 points in the walkthrough. It catches a planted change to the input state in `throw`.
+- Result: 285 tests pass, and tsc and lint are clean.
+- CLI: `node lib/adventure/cli.ts --world slice [--script FILE] [--json]`. It also runs commands piped on stdin, or interactively in a terminal.

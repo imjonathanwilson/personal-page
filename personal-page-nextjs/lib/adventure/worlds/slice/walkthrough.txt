@@ -1,0 +1,34 @@
+# Golden walkthrough for the slice world. Must finish won with score 15.
+e
+= Ranger Shed
+take lantern
+= Taken
+take brass key
+= Taken
+unlock box with brass key
+= unlocked
+open box
+= ranger note
+take note
+= Taken
+read note
+= gallery eats the careless
+light lantern
+= now lit
+= score has gone up by 5
+w
+n
+d
+= Echoing Gallery
+e
+= Crystal Grotto
+take geode
+= Taken
+w
+u
+s
+e
+drop geode
+= score has gone up by 10
+= You have won
+= 15 out of 15

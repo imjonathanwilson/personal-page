@@ -49,6 +49,38 @@ describe("lib/adventure import boundary", () => {
   });
 });
 
+describe("lib/adventure determinism boundary", () => {
+  it("rejects Math.random in engine files", async () => {
+    const ruleIds = await restrictedRuleIds("export const roll = Math.random();\n", "lib/adventure/engine.ts");
+    expect(ruleIds).toContain("no-restricted-properties");
+  });
+
+  it("rejects argless new Date() in engine files", async () => {
+    const ruleIds = await restrictedRuleIds("export const now = new Date();\n", "lib/adventure/engine.ts");
+    expect(ruleIds).toContain("no-restricted-syntax");
+  });
+
+  it("rejects process.argv in engine files", async () => {
+    const ruleIds = await restrictedRuleIds("export const args = process.argv;\n", "lib/adventure/engine.ts");
+    expect(ruleIds).toContain("no-restricted-globals");
+  });
+
+  it("rejects a bare Date() call in engine files", async () => {
+    const ruleIds = await restrictedRuleIds("export const now = Date();\n", "lib/adventure/engine.ts");
+    expect(ruleIds).toContain("no-restricted-syntax");
+  });
+
+  it("rejects globalThis in engine files", async () => {
+    const ruleIds = await restrictedRuleIds("export const host = globalThis.location;\n", "lib/adventure/engine.ts");
+    expect(ruleIds).toContain("no-restricted-globals");
+  });
+
+  it("allows process.argv in cli.ts", async () => {
+    const ruleIds = await restrictedRuleIds("export const args = process.argv;\n", "lib/adventure/cli.ts");
+    expect(ruleIds).toEqual([]);
+  });
+});
+
 describe("lib/adventure test files", () => {
   it("may read fixtures with node:fs", async () => {
     const ruleIds = await restrictedRuleIds('import { readFileSync } from "node:fs";\nexport const reader = readFileSync;\n', "lib/adventure/__tests__/fixture.test.ts");

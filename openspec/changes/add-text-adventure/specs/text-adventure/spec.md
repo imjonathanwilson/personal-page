@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Deterministic game engine
-The engine SHALL expose a pure `step(state, input)` function that returns a new state and output lines, with no React, Next.js or DOM dependencies.
+The engine SHALL expose `createEngine(world)`, returning a pure `step(state, input)` function that gives back a new state, output lines and host effects without mutating its input. The engine SHALL have no React, Next.js, Node or DOM dependencies, and all randomness SHALL come from a seeded generator stored in the game state.
 
 #### Scenario: Same inputs give same transcript
 - **WHEN** two games are started with the same seed and fed the same command sequence
