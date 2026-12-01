@@ -50,7 +50,7 @@
 - The game has 46 rooms, 11 keepings, 150 points and a 120-command golden walkthrough.
 - The spec gained four requirements: light guard, soft death, per-light warnings and a fair rat.
 
-## M3: world build (2026-12-01)
+## 2026-12-01 — M3 world build
 - Lanternfall is fully playable in the CLI: 46 rooms, 38 items, 11 keepings, 150 points. The 120-command walkthrough wins 150/150 on every seed from 1 to 100.
 - I filled the engine gaps before writing any world code: soft death with respawn, per-light fuel warnings, a helper API for world authors, and world verbs that take adjectives. Each one got tests and a mutation check.
 - A generator script builds the world skeleton from the design JSON. Separate agents then wrote the prose, the hooks and the tests from the same design.
