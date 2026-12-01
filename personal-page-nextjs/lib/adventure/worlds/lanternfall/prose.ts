@@ -60,7 +60,7 @@ export const ROOM_TEXT: Record<string, { description: string; brief?: string }> 
   },
   moth_choir: {
     description:
-      'The ceiling is alive. Glim-moths cling to it in drifts, and their wings beat out a soft green light that moves across the walls like slow weather. The air hums. Passages lead north to a ledge of looms, south into a hollow, and east to the stair, and a cold draught slides down from above.',
+      'The ceiling is alive. Glim-moths cling to it in drifts, and their wings beat out a soft green light that moves across the walls like slow weather. The air hums. Passages lead north to a ledge of looms, south into a hollow, and east to the stair, and frosted steps climb up into a cold draught.',
   },
   silk_ledge: {
     description:

@@ -68,7 +68,7 @@ The game SHALL be listed as a project in the site content tree and SHALL be play
 - **THEN** the terminal returns to its normal content and the game's progress is kept in the save slot
 
 ### Requirement: Safe darkness for new players
-The main world SHALL block every move from a lit room into a dark room unless the player carries a lit light source. The block SHALL cost a turn and leave the player where they are.
+The main world SHALL block every move from a lit room into a dark room unless the player carries a lit light source. The block SHALL cost a turn and leave the player where they are. One exception: a player whose carried lights are all dead MAY go from a self-lit room other than Lantern Hall into the dark, so a light that burns out underground never strands them. A player carrying no light source SHALL always be blocked.
 
 #### Scenario: Guarded descent without light
 - **WHEN** the player, carrying no lit light, tries to go from Lantern Hall down into the Wick Stair
@@ -77,6 +77,14 @@ The main world SHALL block every move from a lit room into a dark room unless th
 #### Scenario: Guarded descent with light
 - **WHEN** the player carries the lit storm lantern and makes the same move
 - **THEN** the player arrives in the Wick Stair
+
+#### Scenario: A dead lantern underground does not strand the player
+- **WHEN** the lantern burns out while the player is in the self-lit Moth Choir, whose exits all lead into the dark
+- **THEN** the player can still leave into the dark, at the risk of a fall
+
+#### Scenario: Lantern Hall keeps the strict guard
+- **WHEN** the player carries only a dead lantern in Lantern Hall and tries to go down
+- **THEN** the light-guard message is printed and the player stays, because the vat in that room refills the lantern
 
 ### Requirement: Soft death
 A world MAY declare a respawn room. When it does, a fatal fall SHALL move the player there with their inventory, increase the death count by one, cost no points, and let the game continue. When a world declares no respawn room, a fatal fall SHALL end the game.

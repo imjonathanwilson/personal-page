@@ -38,6 +38,8 @@ Tone: warm, wry and quietly elegiac, with no gore. Dark places feel mysterious, 
     - a world-author helper API exported from `index.ts`: `moveItem`, `setFuel`, `isLit`, `locationOf`, `setFlag`, `getFlag`, `carriesLitLight`, `awardEvent`
     - an adjective plus noun after a world verb ("ring great bell"), confirmed by a parser test
 15. **Prose budget.** Room descriptions are 2–4 sentences. Repeat visits use the room name only, unless verbose is on.
+16. **Dead-light pass (M3 playtest softlock fix; refines amendment 3).** If the player carries at least one light source and every light they carry is dead, they may walk from a self-lit room into the dark, risking a fall (amendment 4 then respawns them). Lantern Hall is the exception and keeps the strict guard, because the vat there refills the lantern. A player carrying no light source at all is still always blocked. Without this, a lantern that burns out in the self-lit Moth Choir, whose exits all lead into the dark, strands the player for good.
+17. **Respawn returns a dropped lit lantern.** If the player falls after leaving a lit lantern in a dark room, the respawn puts the lantern back in their hands. Otherwise they would wake in Lantern Hall with no light and no way to reach it.
 
 ## Exit criteria carried into M3
 - **Golden walkthrough:** `worlds/lanternfall/walkthrough.txt` (the 120 commands below, with `=` expectations at key beats) wins at 150/150.

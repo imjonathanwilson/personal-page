@@ -28,8 +28,10 @@ describe('lanternfall graph', () => {
   it('world rooms and items match the generated data exactly', () => {
     expect(Object.keys(world.rooms).sort()).toEqual([...roomIds].sort())
     expect(Object.keys(world.items).sort()).toEqual([...itemIds].sort())
-    expect(roomIds).toHaveLength(46)
-    expect(itemIds).toHaveLength(38)
+    // Counts come from the design source, so adding a scenery item there is not blocked by this test.
+    const design = JSON.parse(readFileSync(new URL('../../../../plans/10-text-adventure/world-design.json', import.meta.url), 'utf8'))
+    expect(roomIds).toHaveLength(design.rooms.length)
+    expect(itemIds).toHaveLength(design.items.length)
     expect(world.start).toBe(START)
   })
 

@@ -309,7 +309,7 @@ const STUB_RESPONSES: Record<string, string> = {
 const HELP_LINES = [
   'Type short commands such as "look", "take lantern", "open box", "unlock box with key" or "put key in box".',
   'Move with north, south, east, west, up, down (or n, s, e, w, u, d).',
-  'Other commands: inventory (i), examine (x), read, light, extinguish, wait (z), score, save, restore, restart, quit, brief, verbose.',
+  'Other commands: inventory (i), examine (x), read, light, extinguish, wait (z), again (g), score, save, restore, restart, quit, brief, verbose.',
   'Stuck? Examine what the room text mentions, read what you find, and look again.',
   'You can also try say, give, throw, attack, eat, drink, fill, pour, push, pull, move, turn, climb, jump, listen, smell and search.',
 ]

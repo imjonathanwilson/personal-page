@@ -34,6 +34,7 @@
   - Vitest covers engine unit tests and the golden walkthrough.
   - Playwright covers the UI.
   - The CLI's transcript mode runs the same walkthrough file.
+- **Contract change in M3:** `GameState` gained `pending` (a clarification question the next input may answer, such as "middle" after "Which do you mean...") and `lastCommand` (for `again`/`g`). Both are plain JSON, validated on restore, and the save version stays 1 because nothing has shipped. Once the game ships, any further state change must bump the save version.
 
 ## Risks / Trade-offs
 - **Softlocks in puzzle design.** Mitigated by a puzzle dependency graph in `plans/10-text-adventure/world.md`, a test for items consumed too early, and adversarial playtesting.

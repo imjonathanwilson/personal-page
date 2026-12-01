@@ -58,5 +58,9 @@ open(output_path, 'w').write("\n".join(lines) + "\n")
 
 walkthrough = ["# Lanternfall golden walkthrough (from world-design.json). '=' lines are expectations added in M3."]
 walkthrough += design['walkthrough']
-open(walkthrough_path, 'w').write("\n".join(walkthrough) + "\n")
+import os
+if os.path.exists(walkthrough_path):
+    print(f"kept existing {walkthrough_path} (it holds hand-added '=' expectations; delete it to regenerate)")
+else:
+    open(walkthrough_path, 'w').write("\n".join(walkthrough) + "\n")
 print(f"rooms {len(design['rooms'])} items {len(design['items'])} walkthrough {len(design['walkthrough'])}")

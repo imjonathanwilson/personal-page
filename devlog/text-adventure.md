@@ -49,3 +49,16 @@
   - Noun rules prevent clashes such as "lamp".
 - The game has 46 rooms, 11 keepings, 150 points and a 120-command golden walkthrough.
 - The spec gained four requirements: light guard, soft death, per-light warnings and a fair rat.
+
+## M3: world build (2026-12-01)
+- Lanternfall is fully playable in the CLI: 46 rooms, 38 items, 11 keepings, 150 points. The 120-command walkthrough wins 150/150 on every seed from 1 to 100.
+- I filled the engine gaps before writing any world code: soft death with respawn, per-light fuel warnings, a helper API for world authors, and world verbs that take adjectives. Each one got tests and a mutation check.
+- A generator script builds the world skeleton from the design JSON. Separate agents then wrote the prose, the hooks and the tests from the same design.
+- Two adversarial playtesters found two ways to get permanently stuck, and both are fixed:
+  - A lit lantern dropped in the dark is now returned to you when you respawn.
+  - Players whose lights have died can walk from a self-lit room into the dark at the risk of a fall. Lantern Hall keeps the strict guard, since its vat refills the lantern. These are amendments 16 and 17.
+- Parser improvements:
+  - Mentioned scenery answers "just part of the scenery".
+  - "Which do you mean?" and "What do you want to unlock?" can be answered with a single word.
+  - `again`/`g` repeats the last command.
+- Tests: 508 unit tests. The world tests caught 16 of 17 deliberate mutations; the one that survived is behaviourally equivalent.

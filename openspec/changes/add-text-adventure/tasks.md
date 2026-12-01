@@ -27,11 +27,11 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 
 ## M3. World build
 - [x] 3.0 Engine gaps first (world.md amendment 14): respawn and `deaths`, per-light `warnAt`, a helper API for world authors, and world verbs followed by an adjective and noun. Each gets tests and a mutation check.
-- [ ] 3.1 World data for every room, item, creature and message. The skeleton is generated from `plans/10-text-adventure/world-design.json`; agents add prose and hooks.
-- [ ] 3.2 Golden walkthrough reaches max score (Vitest and CLI)
-- [ ] 3.3 Graph lint, consumable-item test, fuel-margin test
-- [ ] 3.4 Orchestrator prose review
-- [ ] 3.5 Orchestrator verification against the spec, then post-mortem and local commit
+- [x] 3.1 World data for every room, item, creature and message. The skeleton is generated from `plans/10-text-adventure/world-design.json`; agents add prose and hooks.
+- [x] 3.2 Golden walkthrough reaches max score (Vitest and CLI)
+- [x] 3.3 Graph lint, consumable-item test, fuel-margin test
+- [x] 3.4 Orchestrator prose review
+- [x] 3.5 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M4. Site integration
 - [ ] 4.1 `AdventureConsole` (scrollback, input, history, saves in localStorage)
