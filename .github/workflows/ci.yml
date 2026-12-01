@@ -44,6 +44,10 @@ jobs:
         working-directory: personal-page-nextjs
         run: npx tsc --noEmit
 
+      - name: Unit tests
+        working-directory: personal-page-nextjs
+        run: npm test
+
   checkov:
     name: Checkov
     runs-on: ubuntu-latest
