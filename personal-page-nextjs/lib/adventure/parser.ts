@@ -48,7 +48,7 @@ export const KNOWN_VERBS = [
   'look', 'go', 'take', 'drop', 'inventory', 'examine', 'open', 'close', 'unlock', 'lock',
   'light', 'extinguish', 'read', 'put', 'wait', 'score', 'save', 'restore', 'restart',
   'quit', 'help', 'brief', 'verbose', 'say', 'give', 'throw', 'attack', 'eat', 'drink', 'fill',
-  'pour', 'push', 'pull', 'move', 'turn', 'climb', 'jump', 'listen', 'smell', 'search',
+  'pour', 'push', 'pull', 'move', 'turn', 'climb', 'jump', 'listen', 'smell', 'search', 'use',
 ]
 
 /** Verbs that do not advance turns. */
@@ -61,16 +61,19 @@ const NEEDS_OBJECT: Record<string, string> = {
   take: 'take', drop: 'drop', examine: 'examine', open: 'open', close: 'close',
   unlock: 'unlock', lock: 'lock', light: 'light', extinguish: 'put out', read: 'read', put: 'put',
   give: 'give', throw: 'throw', attack: 'attack', eat: 'eat', drink: 'drink', fill: 'fill',
-  pour: 'pour', push: 'push', pull: 'pull', move: 'move', turn: 'turn', search: 'search',
+  pour: 'pour', push: 'push', pull: 'pull', move: 'move', turn: 'turn', search: 'search', use: 'use',
 }
 
 /** Verbs that take no object: any words after them are ignored. */
 const IGNORES_OBJECT = ['jump', 'listen']
 
-const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null), { using: 'with', everything: 'all' })
+const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
+  using: 'with', everything: 'all', into: 'in', onto: 'on', around: 'to', through: 'to',
+})
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
 const CLAUSE_WORDS = ['and', 'then']
 const TURN_LINKS = ['to', 'toward', 'towards']
+const TURN_NO_COMPASS = 'The mirror swings only to the four points of the compass: say which way, such as east.'
 const GROUND_WORDS = ['floor', 'ground']
 const SIMPLE_ONLY = 'I only understand one simple command at a time.'
 
@@ -125,7 +128,11 @@ function failedNoun(
   const shown = phrase.join(' ')
   // A word that names a portable item is a thing you could carry, so it is simply not here. A word that
   // names only a fixture elsewhere ("bench" is also in the Lens-Grinders' Shop) is scenery when this room prints it.
-  const namesRealItem = Object.values(world.items).some((item) => item.portable && item.nouns.includes(head))
+  // An item that has been used up (it lies 'nowhere', like a rope tied for good) is still printed by the room, so
+  // its word is scenery too.
+  const namesRealItem = Object.values(world.items).some(
+    (item) => item.portable && item.nouns.includes(head) && state.items[item.id] !== 'nowhere',
+  )
   if (hasLight(state, world) && !namesRealItem) {
     const words = sceneryWords(state, world, scope)
     const mentioned = words.has(head) || words.has(`${head}s`) || (singular(head) !== null && words.has(singular(head) as string))
@@ -220,6 +227,11 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     return { ok: true, command: { verb: 'go', direction: DIRECTION_WORDS[rest[0]], raw } }
   }
 
+  // "climb down the rope" and "go down the shaft": the way is the direction word.
+  if ((verb === 'climb' || verb === 'go') && rest.length > 1 && (rest[0] === 'up' || rest[0] === 'down')) {
+    return { ok: true, command: { verb: 'go', direction: DIRECTION_WORDS[rest[0]], raw } }
+  }
+
   if (verb === 'go') {
     const direction = rest.length === 1 ? DIRECTION_WORDS[rest[0]] : undefined
     if (!direction) {
@@ -265,11 +277,15 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   }
 
   // "turn mirror west" and "turn mirror to the west": the direction rides along on the command.
+  // "turn mirror to face east" works too; "turn mirror to face it" says a compass word is needed.
   if (verb === 'turn' && rest.length >= 2) {
     const facing = DIRECTION_WORDS[rest[rest.length - 1]]
+    const linkAt = rest.findIndex((token, index) => index > 0 && TURN_LINKS.includes(token))
+    if (!facing && linkAt > 0) return { ok: false, message: TURN_NO_COMPASS }
     if (facing) {
       command.direction = facing
       rest = rest.slice(0, -1)
+      if (rest[rest.length - 1] === 'face') rest = rest.slice(0, -1)
       if (TURN_LINKS.includes(rest[rest.length - 1])) rest = rest.slice(0, -1)
       if (rest.length === 0) return asking(missingObject(verb), tokens.slice(0, restStart), tokens.slice(restStart))
     }
@@ -317,6 +333,25 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     command.indirect = indirect.id
   }
 
+  // "use key on cabinet" unlocks; "use crank on winch" puts the one into the other.
+  if (verb === 'use') {
+    if (command.indirect === undefined || command.direct === undefined) {
+      return asking(`What do you want to use ${command.direct === undefined ? 'it' : `the ${bareName(world.items[command.direct])}`} on?`, [...tokens, 'on'], [])
+    }
+    const { direct, indirect } = command
+    const keyOnLock = world.items[indirect].container?.keyId === direct
+    const lockOnKey = world.items[direct].container?.keyId === indirect
+    if (keyOnLock || lockOnKey) {
+      command.verb = 'unlock'
+      command.direct = keyOnLock ? indirect : direct
+      command.indirect = keyOnLock ? direct : indirect
+      command.preposition = 'with'
+    } else {
+      command.verb = 'put'
+      command.preposition = 'in'
+    }
+    return { ok: true, command }
+  }
   if (verb === 'put' && command.indirect === undefined) {
     return asking(`Where do you want to put the ${bareName(world.items[command.direct as ItemId])}?`, [...tokens, 'in'], [])
   }

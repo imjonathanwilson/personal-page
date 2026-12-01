@@ -28,11 +28,36 @@ function carriedLightsDead(state: GameState): boolean {
 
 const DARK_ROOMS = new Set(ROOM_SPECS.filter((room) => room.dark).map((room) => room.id))
 
-/** True when a light source the player has handled (or any lit one) lies in a dark room, not carried. */
-function lightLeftInDark(state: GameState): boolean {
+const ROOM_IDS = new Set(ROOM_SPECS.map((room) => room.id))
+
+/** Every lit room that can be walked to from here without stepping into the dark. */
+function litRegion(start: string): Set<string> {
+  const seen = new Set<string>([start])
+  const queue = [start]
+  for (const roomId of queue) {
+    const spec = ROOM_SPECS.find((candidate) => candidate.id === roomId)
+    for (const exit of spec?.exits ?? []) {
+      if (seen.has(exit.to) || DARK_ROOMS.has(exit.to)) continue
+      seen.add(exit.to)
+      queue.push(exit.to)
+    }
+  }
+  return seen
+}
+
+/**
+ * True when a light source the player has handled (or any lit one) lies out of reach and is not carried. In a
+ * dark room it can be felt for and taken. In a lit room that can only be reached through the dark (a lantern
+ * left as the moth lure), it is the only way to get it back. A light in the lit region the player stands in
+ * can simply be picked up, so it does not count.
+ */
+function lightLeftBehind(state: GameState): boolean {
+  const reachable = litRegion(state.location)
   return Object.keys(LIGHT_SPECS).some((itemId) => {
     const place = state.items[itemId]
-    return DARK_ROOMS.has(place) && (state.lit.includes(itemId) || state.moved.includes(itemId))
+    if (!ROOM_IDS.has(place)) return false
+    if (DARK_ROOMS.has(place)) return state.lit.includes(itemId) || state.moved.includes(itemId)
+    return state.moved.includes(itemId) && !reachable.has(place)
   })
 }
 
@@ -45,7 +70,7 @@ function lightLeftInDark(state: GameState): boolean {
  */
 function canEnterDark(fromRoom: string): (state: GameState) => boolean {
   const base = fromRoom === TREASURE_ROOM ? carriesLitLight : (state: GameState) => carriesLitLight(state) || carriedLightsDead(state)
-  return (state) => base(state) || lightLeftInDark(state)
+  return (state) => base(state) || lightLeftBehind(state)
 }
 
 function buildExit(room: RoomSpec, exit: RoomSpec['exits'][number]): RoomId | ExitDef {

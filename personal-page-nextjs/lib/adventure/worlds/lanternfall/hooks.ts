@@ -425,7 +425,10 @@ export const afterTurn: Hook = (context) => {
   // After a fall, the lantern comes home with the player so the way down is never lost.
   if (current.deaths > Number(getFlag(current, 'deaths:handled') ?? 0)) {
     current = setFlag(current, 'deaths:handled', current.deaths)
-    if (current.items.lantern !== 'inventory') {
+    // Only a lantern lying in the dark is fetched back (amendment 17): one left lit in a lit room stays put.
+    const lanternPlace = current.items.lantern
+    const lyingInLitRoom = ROOM_SPECS.some((room) => room.id === lanternPlace && !room.dark)
+    if (current.items.lantern !== 'inventory' && !lyingInLitRoom) {
       current = moveItem(current, 'lantern', 'inventory')
       output.push(MESSAGES.respawnLantern)
     }
@@ -444,7 +447,9 @@ export const afterTurn: Hook = (context) => {
     current = setFlag(current, 'moths:away', lured)
     if (current.location === 'moth_choir') output.push(lured ? MESSAGES.mothsLeave : MESSAGES.mothsReturn)
   }
-  if (MOTH_ROOMS.includes(current.location)) {
+  // The moths have left the hollow, so it has none to flutter there.
+  const hollowEmpty = lured && current.location === 'hollow'
+  if (MOTH_ROOMS.includes(current.location) && !hollowEmpty) {
     const chance = context.random(current, 3)
     current = chance.state
     if (chance.value === 0) {
@@ -480,4 +485,6 @@ export const vocabulary: Record<string, string> = {
   lay: 'put',
   remove: 'move',
   draw: 'pull',
+  fit: 'put',
+  insert: 'put',
 }
