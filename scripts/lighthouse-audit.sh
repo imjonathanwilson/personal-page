@@ -2,7 +2,7 @@
 # Lighthouse Performance Audit for Production
 # Requires: npm install -g lighthouse
 
-PROD_URL="https://d1ckpmp50t9j5g.cloudfront.net"
+PROD_URL="https://imjonathanwilson.me"
 OUTPUT_DIR="/home/jdubz/personal-page/.screenshots/lighthouse"
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 

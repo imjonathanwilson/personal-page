@@ -107,6 +107,12 @@ resource "aws_cloudfront_distribution" "website" {
 
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
 
+    # viewer-request (not origin-request) so the check also runs on cache hits
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.origin_verify.arn
+    }
+
     viewer_protocol_policy = "redirect-to-https"
     min_ttl                = 0
     default_ttl            = 3600
@@ -132,8 +138,10 @@ resource "aws_cloudfront_distribution" "website" {
   }
 }
 
-# CloudFront Origin Access Identity (if we want to restrict EC2 access to CloudFront only)
-# Commented out for now to keep things simple, but can be enabled for security
+# CloudFront Origin Access Identity: not applicable to this custom (EC2) origin.
+# EC2 access is restricted to CloudFront by the origin-facing prefix list on
+# web-server-sg (main.tf); the CloudFront hostname itself is restricted to
+# Cloudflare by the origin_verify function (origin_verify.tf).
 # resource "aws_cloudfront_origin_access_identity" "website" {
 #   comment = "Origin access identity for Jonathan Wilson website"
 # }

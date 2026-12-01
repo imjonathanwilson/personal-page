@@ -27,7 +27,8 @@ You are an expert. Experts always look at the documentation before they try to u
 
 This is a personal portfolio website infrastructure project that deploys a 90s-style static website on AWS. The infrastructure is managed as code using Terraform, with configuration management via Ansible, and automated deployment through GitHub Actions.
 
-**Architecture**: EC2 (t4g.small ARM64) → Nginx → CloudFront CDN with SSL
+**Architecture**: Visitor → Cloudflare (DNS + proxy + WAF, zone `imjonathanwilson.me`) → CloudFront (`d1ckpmp50t9j5g.cloudfront.net`, dist `E3RHE4H0CD6EVG`, alias `imjonathanwilson.me`) → Nginx on EC2 (t4g.small ARM64)
+**Edge/bots**: Cloudflare is NOT managed in Terraform; configure it in the Cloudflare dashboard/API. AI-crawler blocking lives there (zone Bot Management: AI training + AI search blocked, AI Labyrinth on, Cloudflare-managed `/robots.txt`; there is no robots.txt in the repo). Origin lockdown: Cloudflare injects `X-Origin-Verify`; a CloudFront Function (`terraform/origin_verify.tf`, viewer-request) rejects requests unless the header matches the secret (301 to the apex for `*.cloudfront.net` hosts, 403 otherwise) in a CloudFront KeyValueStore (key `origin_verify`, populated by hand with `aws cloudfront-keyvaluestore put-key`; never in Terraform because the repo is public; fails open while the key is missing). After rollout the raw `*.cloudfront.net` hostname redirects to the apex; the live URL is `https://imjonathanwilson.me`.
 **State**: S3 backend with versioning and encryption
 **Access**: AWS Systems Manager Session Manager (no SSH required)
 
@@ -112,6 +113,7 @@ The project uses a multi-stage GitHub Actions pipeline:
 **Terraform modules** (in `terraform/`):
 - `main.tf`: Core EC2, VPC, networking configuration
 - `cloudfront.tf`: CloudFront distribution with SSL/TLS
+- `origin_verify.tf`: KeyValueStore + CloudFront Function that enforces the Cloudflare `X-Origin-Verify` header
 - `iam.tf`: IAM roles for Systems Manager access
 - `s3.tf`: S3 buckets for state and failover maintenance page
 - `scheduler.tf`: EventBridge schedules (if applicable)
@@ -122,6 +124,7 @@ The project uses a multi-stage GitHub Actions pipeline:
 - Amazon Linux 2023 for latest security updates
 - Systems Manager Session Manager instead of SSH for security
 - CloudFront provides HTTPS, DDoS protection, and global edge caching
+- EC2 security group allows port 80 only from the CloudFront origin-facing managed prefix list (no 443, no public access)
 - S3 maintenance page as CloudFront origin failover
 
 ### Ansible Configuration
@@ -305,21 +308,3 @@ Never use Conda, ever, under any circumstances.
 
 Don't hallucinate.
 Don't summarize what was done at the end, just pause and wait for the user to review the code, then they'll tell you when to commit.
-
-## NATS Agent Communication
-
-If a NATS MCP server is used for agent communication:
-
-**Efficiency Guidelines** (see `.nats-config.md` for full details):
-- Use `limit` parameter to reduce context: `read_messages({ channel: "coordination", limit: 5 })` (default 50 is too high)
-- Keep messages concise: `✅ Bob: P4-S3 lighting DONE → Asheron validation` (not verbose paragraphs)
-- Read strategically: Before starting work (5 msgs), when syncing (10-15 msgs), not on every operation
-- Post only critical updates: Step completions, validations, blockers (not "working on X" status)
-- Use abbreviations: P4-S3 (Phase 4 Step 3), DONE/PASS/FAIL, OK, ETA, → (next)
-- Use emojis for status: ✅ (complete), 🔄 (in progress), ⏸️ (waiting), ❌ (failed)
-
-**When to communicate:**
-- Post when: Step complete, validation complete, blocked, critical error
-- Don't post: Starting step, mid-step progress, verbose details (use devlog instead)
-- Read when: Starting new step, after being offline, when blocked
-- Don't read: After every edit, multiple times per step, right after posting 

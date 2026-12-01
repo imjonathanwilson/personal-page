@@ -277,6 +277,46 @@ resource "aws_iam_role_policy" "github_actions" {
         Resource = "*"
       },
       {
+        Sid    = "CloudFrontFunctions"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:CreateFunction",
+          "cloudfront:UpdateFunction",
+          "cloudfront:DeleteFunction",
+          "cloudfront:PublishFunction",
+          "cloudfront:DescribeFunction",
+          "cloudfront:GetFunction",
+          "cloudfront:TestFunction",
+          "cloudfront:TagResource",
+          "cloudfront:UntagResource",
+          "cloudfront:ListTagsForResource",
+        ]
+        Resource = "arn:aws:cloudfront::${local.account_id}:function/*"
+      },
+      {
+        Sid    = "CloudFrontKeyValueStores"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:CreateKeyValueStore",
+          "cloudfront:DescribeKeyValueStore",
+          "cloudfront:UpdateKeyValueStore",
+          "cloudfront:DeleteKeyValueStore",
+          "cloudfront:TagResource",
+          "cloudfront:UntagResource",
+          "cloudfront:ListTagsForResource",
+        ]
+        Resource = "arn:aws:cloudfront::${local.account_id}:key-value-store/*"
+      },
+      {
+        Sid    = "CloudFrontFunctionAndKvsList"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:ListFunctions",
+          "cloudfront:ListKeyValueStores",
+        ]
+        Resource = "*"
+      },
+      {
         # Roles / instance profiles created by terraform/iam.tf. The CI role's
         # own name does not match the prefix, so it cannot modify itself.
         # Read and tag actions, plus UpdateAssumeRolePolicy. UpdateAssumeRolePolicy
@@ -476,6 +516,26 @@ resource "aws_iam_role_policy" "github_actions_plan" {
         Effect   = "Allow"
         Action   = "s3:GetObject"
         Resource = "${aws_s3_bucket.terraform_state.arn}/website/*"
+      },
+      {
+        # ReadOnlyAccess may not cover CloudFront Functions / KeyValueStores
+        Sid    = "CloudFrontFunctionAndKvsRead"
+        Effect = "Allow"
+        Action = [
+          "cloudfront:DescribeFunction",
+          "cloudfront:GetFunction",
+          "cloudfront:ListFunctions",
+          "cloudfront:DescribeKeyValueStore",
+          "cloudfront:ListKeyValueStores",
+          "cloudfront:ListTagsForResource",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid      = "Ec2PrefixListRead"
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeManagedPrefixLists", "ec2:GetManagedPrefixListEntries"]
+        Resource = "*"
       },
       {
         # terraform plan with use_lockfile writes and removes the lock object

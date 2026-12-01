@@ -1,8 +1,8 @@
 #!/bin/bash
 # Production Smoke Tests for Next.js Deployment
-# URL: https://d1ckpmp50t9j5g.cloudfront.net
+# URL: https://imjonathanwilson.me
 
-PROD_URL="https://d1ckpmp50t9j5g.cloudfront.net"
+PROD_URL="https://imjonathanwilson.me"
 RESULTS_FILE="/home/jdubz/personal-page/smoke-test-results.txt"
 
 echo "=== Production Smoke Tests ===" > "$RESULTS_FILE"
