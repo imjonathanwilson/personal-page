@@ -1,4 +1,4 @@
-import { bareName, hasLight, itemsInScope } from './state.ts'
+import { bareName, hasLight, itemsAt, itemsInScope } from './state.ts'
 import type { Direction, GameState, ItemId, ParseResult, ParsedCommand, PendingPrompt, WorldDef } from './types.ts'
 
 const DIRECTION_WORDS: Record<string, Direction> = Object.assign(Object.create(null), {
@@ -26,6 +26,7 @@ const PHRASES: Array<{ words: string[]; verb: string }> = [
   { words: ['switch', 'off'], verb: 'extinguish' },
   { words: ['put', 'down'], verb: 'drop' },
   { words: ['blow', 'out'], verb: 'extinguish' },
+  { words: ['pull', 'off'], verb: 'move' },
 ]
 
 const VERB_SYNONYMS: Record<string, string> = Object.assign(Object.create(null), {
@@ -75,6 +76,7 @@ const SIMPLE_ONLY = 'I only understand one simple command at a time.'
 function tokenize(input: string): string[] {
   return input
     .toLowerCase()
+    .replace(/['\u2019]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((token) => token.length > 0 && token !== 'the' && token !== 'a' && token !== 'an')
@@ -99,7 +101,7 @@ function sceneryWords(state: GameState, world: WorldDef, scope: ItemId[]): Set<s
     if (item.roomText) texts.push(item.roomText)
   }
   const words = new Set<string>()
-  for (const word of texts.join(' ').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
+  for (const word of texts.join(' ').toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
     if (word.length > 0) words.add(word)
   }
   return words
@@ -120,7 +122,9 @@ function failedNoun(
     return { ok: false, message: 'You look like someone who has been out in the cold too long.' }
   }
   const shown = phrase.join(' ')
-  if (hasLight(state, world)) {
+  // A word that names a real item is never scenery: the item is simply not here.
+  const namesRealItem = Object.values(world.items).some((item) => item.nouns.includes(head))
+  if (hasLight(state, world) && !namesRealItem) {
     const words = sceneryWords(state, world, scope)
     const mentioned = words.has(head) || words.has(`${head}s`) || (singular(head) !== null && words.has(singular(head) as string))
     if (mentioned) {
@@ -271,6 +275,12 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   }
 
   const scope = itemsInScope(state, world)
+  // In the dark a hand can still find a light source lying on the floor.
+  if (verb === 'take' && !hasLight(state, world)) {
+    for (const itemId of itemsAt(state, world, state.location)) {
+      if (world.items[itemId].light && !scope.includes(itemId)) scope.push(itemId)
+    }
+  }
   if (directPhrase.length === 1 && directPhrase[0] === 'all') {
     if (verb === 'take' || verb === 'drop') command.all = true
     else return { ok: false, message: `You can't ${verb} everything at once.` }

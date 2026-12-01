@@ -26,30 +26,37 @@ function carriedLightsDead(state: GameState): boolean {
   return carried.length > 0 && carried.every((itemId) => (state.fuel[itemId] ?? 0) <= 0)
 }
 
+const DARK_ROOMS = new Set(ROOM_SPECS.filter((room) => room.dark).map((room) => room.id))
+
+/** True when a light source the player has handled (or any lit one) lies in a dark room, not carried. */
+function lightLeftInDark(state: GameState): boolean {
+  return Object.keys(LIGHT_SPECS).some((itemId) => {
+    const place = state.items[itemId]
+    return DARK_ROOMS.has(place) && (state.lit.includes(itemId) || state.moved.includes(itemId))
+  })
+}
+
 /**
  * Entering the dark needs a lit light. Below ground, in a room that is lit by itself, a player whose
  * only lights are dead may go on anyway: the way home is then through the dark, with a fall as the risk.
  * Lantern Hall keeps the strict guard, because the vat there refills the lantern.
+ * Amendment 20: a player who carries no lit light, but has left a light (lit or dead) in the dark, may
+ * walk back to it from any lit room. A fall returns the lantern, and a dead one can be felt for and refilled.
  */
-function canEnterDark(fromRoom: string, targetRoom: string): (state: GameState) => boolean {
-  // A lit light already lying in the target room (dropped there on purpose) lights the way for a player
-  // who carries none, so leaving the lantern behind can never strand them on the lit side.
-  const lightWaits = (state: GameState): boolean => state.lit.some((itemId) => state.items[itemId] === targetRoom)
+function canEnterDark(fromRoom: string): (state: GameState) => boolean {
   const base = fromRoom === TREASURE_ROOM ? carriesLitLight : (state: GameState) => carriesLitLight(state) || carriedLightsDead(state)
-  return (state) => base(state) || lightWaits(state)
+  return (state) => base(state) || lightLeftInDark(state)
 }
-
-const DARK_ROOMS = new Set(ROOM_SPECS.filter((room) => room.dark).map((room) => room.id))
 
 function buildExit(room: RoomSpec, exit: RoomSpec['exits'][number]): RoomId | ExitDef {
   const intoDark = !room.dark && DARK_ROOMS.has(exit.to)
   if (exit.condition === '') {
-    return intoDark ? { to: exit.to, when: canEnterDark(room.id, exit.to), blocked: MESSAGES.darkBeyond } : exit.to
+    return intoDark ? { to: exit.to, when: canEnterDark(room.id), blocked: MESSAGES.darkBeyond } : exit.to
   }
   const flagKey = `puzzle:${exit.condition}`
   const blocked = BLOCKED_TEXT[exit.condition] ?? GENERIC_BLOCKED
   if (intoDark) {
-    const mayEnter = canEnterDark(room.id, exit.to)
+    const mayEnter = canEnterDark(room.id)
     return { to: exit.to, when: (state) => mayEnter(state) && getFlag(state, flagKey) === true, blocked }
   }
   return { to: exit.to, when: (state) => getFlag(state, flagKey) === true, blocked }

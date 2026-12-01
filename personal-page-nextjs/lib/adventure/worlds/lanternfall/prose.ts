@@ -543,7 +543,7 @@ export const MESSAGES = {
   eyeOpens:
     'The beam climbs the corridor wall and lands on the blank glass eye. It brightens, blinks, and the dark door swings wide.',
   mothsLeave:
-    'The moths lift off the walls in a green cloud and drift north toward the light on the floor, leaving the hollow quiet.',
+    'A green cloud of moths pours up the passage from the hollow to the south and gathers over the light on the floor, leaving the hollow quiet.',
   mothsReturn: 'The moths flutter back to the hollow, reluctantly, as if called home for supper.',
   hoodCovered: 'The moths lie too thick over it. You would have to get through a blanket of wings.',
   hoodFree: 'With the moths gone, the hood lies bare on the floor, soft as breath.',

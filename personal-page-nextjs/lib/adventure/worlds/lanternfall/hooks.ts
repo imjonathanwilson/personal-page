@@ -163,6 +163,8 @@ const moveHandler: Handler = (context) => {
   if (command.direct === 'hearth') return searchHandler({ ...context, command: { ...command, verb: 'search' } })
   // Pushing or pulling the mirror swings it round, just like turning it.
   if (command.direct === 'mirror') return turnHandler({ ...context, command: { ...command, verb: 'turn', direction: undefined } })
+  // The gauge says the level falls when the sluice is drawn: pulling the wheel is turning it.
+  if (command.direct === 'wheel') return turnHandler({ ...context, command: { ...command, verb: 'turn', direction: undefined } })
   if (command.direct !== 'dust_sheet' || state.items.amber_pane !== 'nowhere') return null
   const revealed = setFlag(moveItem(state, 'amber_pane', 'grinders_shop'), 'puzzle:p_pane', true)
   return handled(revealed, [MESSAGES.sheetMoved])
@@ -283,6 +285,11 @@ const takeHandler: Handler = ({ state, world, command }) => {
   return null
 }
 
+const openHandler: Handler = (context) => {
+  if (context.command.direct === 'wheel') return turnHandler({ ...context, command: { ...context.command, verb: 'turn', direction: undefined } })
+  return ringDoorHandler(context)
+}
+
 const ringDoorHandler: Handler = ({ state, command }) => {
   if (command.direct !== 'ring_door') return null
   if (command.verb === 'knock') return handled(state, [solved(state, 'p_homeward') ? MESSAGES.ringDoorOpen : MESSAGES.ringDoorKnock])
@@ -304,7 +311,7 @@ const dropHandler: Handler = ({ state, world, command }) => {
 }
 
 const HANDLERS: Record<string, Handler> = {
-  open: ringDoorHandler,
+  open: openHandler,
   unlock: ringDoorHandler,
   lock: ringDoorHandler,
   knock: ringDoorHandler,
@@ -450,4 +457,6 @@ export const vocabulary: Record<string, string> = {
   swivel: 'turn',
   place: 'put',
   lay: 'put',
+  remove: 'move',
+  draw: 'pull',
 }

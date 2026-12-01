@@ -2,7 +2,7 @@ import { parse, META_VERBS } from './parser.ts'
 import { random } from './rng.ts'
 import { awardTreasures, maxScore, scoreLine } from './scoring.ts'
 import { parseSave, serializeSave } from './save.ts'
-import { createInitialState } from './state.ts'
+import { createInitialState, inventoryReach, reachableFrom } from './state.ts'
 import { describeRoom, runVerb } from './verbs.ts'
 import type {
   Effect, Engine, GameState, Hook, HookContext, ParsedCommand, ParseResult, StepResult, WorldDef,
@@ -44,12 +44,16 @@ function burnFuel(state: GameState, world: WorldDef): { state: GameState; output
     if (remaining === undefined) continue
     const next = remaining - 1
     const name = world.items[itemId].name.replace(/^(a|an|the)\s+/i, '')
+    // The player only notices a light they carry or one burning in the room they stand in.
+    const carried = inventoryReach(state, world).includes(itemId)
+    const seen = carried || reachableFrom(state, world, state.location).includes(itemId)
+    const subject = carried ? `Your ${name}` : `The ${name}`
     current = { ...current, fuel: { ...current.fuel, [itemId]: next } }
     if (next <= 0) {
       current = { ...current, lit: current.lit.filter((id) => id !== itemId) }
-      output.push(`Your ${name} flickers and dies.`)
-    } else if ((world.items[itemId].light?.warnAt ?? DEFAULT_WARN_AT).includes(next)) {
-      output.push(`Your ${name} is growing dim.`)
+      if (seen) output.push(`${subject} flickers and dies.`)
+    } else if (seen && (world.items[itemId].light?.warnAt ?? DEFAULT_WARN_AT).includes(next)) {
+      output.push(`${subject} is growing dim.`)
     }
   }
   return { state: current, output }

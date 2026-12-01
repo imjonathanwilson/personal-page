@@ -140,7 +140,12 @@ function takeVerb(state: GameState, world: WorldDef, command: ParsedCommand): Ve
     }
     return done(current, output.length > 0 ? output : ['There is nothing here to take.'])
   }
-  const result = takeOne(state, world, command.direct as ItemId)
+  const itemId = command.direct as ItemId
+  const feltFor = !hasLight(state, world) && state.items[itemId] === state.location
+  const result = takeOne(state, world, itemId)
+  if (feltFor && result.line === 'Taken.') {
+    return done(result.state, [`You grope in the dark and find ${world.items[itemId].name}. Taken.`])
+  }
   return done(result.state, [result.line])
 }
 
