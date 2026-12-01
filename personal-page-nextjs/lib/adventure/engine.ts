@@ -9,7 +9,7 @@ import type {
 } from './types.ts'
 
 const ENDED_ALLOWED_VERBS = ['restart', 'restore', 'quit', 'score', 'help']
-const DIM_FUEL = 10
+const DEFAULT_WARN_AT = [10]
 
 function hookContext(state: GameState, world: WorldDef, command: ParsedCommand): HookContext {
   return { state, world, command, random }
@@ -47,7 +47,7 @@ function burnFuel(state: GameState, world: WorldDef): { state: GameState; output
     if (next <= 0) {
       current = { ...current, lit: current.lit.filter((id) => id !== itemId) }
       output.push(`Your ${name} flickers and dies.`)
-    } else if (next === DIM_FUEL) {
+    } else if ((world.items[itemId].light?.warnAt ?? DEFAULT_WARN_AT).includes(next)) {
       output.push(`Your ${name} is growing dim.`)
     }
   }

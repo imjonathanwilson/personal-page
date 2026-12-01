@@ -2,11 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { createEngine } from './engine.ts'
 import { parseTranscript, runTranscript } from './transcript.ts'
+import { lanternfallWorld } from './worlds/lanternfall/index.ts'
 import { sliceWorld } from './worlds/slice/index.ts'
 import type { Effect, Engine, GameState, WorldDef } from './types.ts'
 
-// World registry: name to definition. 'main' arrives in M3.
-const WORLDS: Record<string, WorldDef> = { slice: sliceWorld }
+// World registry: name to definition.
+const WORLDS: Record<string, WorldDef> = { lanternfall: lanternfallWorld, slice: sliceWorld }
 
 interface Options {
   world: string
@@ -17,7 +18,7 @@ interface Options {
 }
 
 function parseArgs(argv: string[]): Options {
-  const options: Options = { world: 'slice', seed: 1, script: null, json: false, saveFile: './.lanternfall-save.json' }
+  const options: Options = { world: 'lanternfall', seed: 1, script: null, json: false, saveFile: './.lanternfall-save.json' }
   for (let index = 0; index < argv.length; index++) {
     const flag = argv[index]
     if (flag === '--json') options.json = true

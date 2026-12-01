@@ -38,10 +38,11 @@ export function parseSave(data: string, world: WorldDef): ParsedSave {
   if (!isRecord(raw)) return fail('it has no game state')
   if (raw.worldId !== world.id || raw.worldVersion !== world.version) return fail('its state belongs to a different game')
 
-  const numbersOk = ['rng', 'turns', 'score'].every((key) => typeof raw[key] === 'number' && Number.isFinite(raw[key]))
+  const numbersOk = ['rng', 'turns', 'score', 'deaths'].every((key) => typeof raw[key] === 'number' && Number.isFinite(raw[key]))
   if (!numbersOk) return fail('a numeric field is missing')
   if (!Number.isInteger(raw.rng) || (raw.rng as number) < 0 || (raw.rng as number) > 0xffffffff) return fail('the random seed is invalid')
   if (!Number.isInteger(raw.turns) || (raw.turns as number) < 0) return fail('the turn count is invalid')
+  if (!Number.isInteger(raw.deaths) || (raw.deaths as number) < 0) return fail('the death count is invalid')
   if (typeof raw.location !== 'string' || !hasRoom(raw.location)) return fail('unknown location')
   if (!isRecord(raw.items)) return fail('item locations are missing')
   if (!isRecord(raw.flags)) return fail('flags are missing')

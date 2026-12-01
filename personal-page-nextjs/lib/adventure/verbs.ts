@@ -63,7 +63,9 @@ export function describeRoom(state: GameState, world: WorldDef, full: boolean): 
   const body = showFull ? roomDescription(room, state) : room.brief
   if (body && body !== room.name) lines.push(body)
   for (const itemId of itemsAt(state, world, state.location)) {
-    lines.push(describeItemInRoom(state, world, itemId))
+    const itemLine = describeItemInRoom(state, world, itemId)
+    // An empty roomText means the room text already covers this fixture.
+    if (itemLine !== '') lines.push(itemLine)
     const contents = openContents(state, world, itemId)
     if (contents.length > 0) {
       lines.push(`The ${bareName(world.items[itemId])} contains ${contents.map((id) => itemName(world, id)).join(', ')}.`)
@@ -88,9 +90,16 @@ function goVerb(state: GameState, world: WorldDef, command: ParsedCommand): Verb
     const roll = random(current, 4)
     current = roll.state
     if (roll.value === 0) {
+      const fall = 'Without light you misjudge a step in the dark, and you fall.'
+      if (world.respawn) {
+        const respawn = world.respawn
+        const visited = current.visited.includes(respawn.room) ? current.visited : [...current.visited, respawn.room]
+        const revived: GameState = { ...current, location: respawn.room, visited, deaths: current.deaths + 1 }
+        return done(revived, [fall, ...respawn.message, ...describeRoom(revived, world, true)])
+      }
       return done(
         { ...current, ended: 'died' },
-        ['Without light you misjudge a step in the dark, and you fall.', '*** You have died ***'],
+        [fall, '*** You have died ***'],
       )
     }
   }
@@ -107,7 +116,9 @@ function goVerb(state: GameState, world: WorldDef, command: ParsedCommand): Verb
     location: target,
     visited,
   }
-  return done(moved, describeRoom(moved, world, firstVisit))
+  const arrival = describeRoom(moved, world, firstVisit)
+  if (!hasLight(moved, world)) return done(moved, [`You feel your way ${direction}.`, ...arrival])
+  return done(moved, arrival)
 }
 
 function takeOne(state: GameState, world: WorldDef, itemId: ItemId): { state: GameState; line: string } {
@@ -267,14 +278,14 @@ function putVerb(state: GameState, world: WorldDef, command: ParsedCommand): Ver
   if (command.preposition !== 'in' || !target.container) return done(current, ["You can't put things there."])
   if (itemId === targetId) return done(current, ["You can't put something inside itself."])
   if (!isOpen(state, world, targetId)) return done(current, [`The ${bareName(target)} is closed.`])
-  return done(withItem(current, itemId, `in:${targetId}`), ['Done.'])
+  return done(withItem(current, itemId, `in:${targetId}`), [`You put the ${bareName(world.items[itemId])} in the ${bareName(target)}.`])
 }
 
-function throwVerb(state: GameState, command: ParsedCommand): VerbResult {
+function throwVerb(state: GameState, world: WorldDef, command: ParsedCommand): VerbResult {
   const itemId = command.direct as ItemId
   const current = { ...state, lastItem: itemId }
   if (state.items[itemId] !== 'inventory') return done(current, ["You aren't carrying that."])
-  return done(withItem(current, itemId, state.location), ['Thrown.'])
+  return done(withItem(current, itemId, state.location), [`Thrown. The ${bareName(world.items[itemId])} lands with a clatter.`])
 }
 
 const STUB_RESPONSES: Record<string, string> = {
@@ -299,6 +310,7 @@ const HELP_LINES = [
   'Type short commands such as "look", "take lantern", "open box", "unlock box with key" or "put key in box".',
   'Move with north, south, east, west, up, down (or n, s, e, w, u, d).',
   'Other commands: inventory (i), examine (x), read, light, extinguish, wait (z), score, save, restore, restart, quit, brief, verbose.',
+  'Stuck? Examine what the room text mentions, read what you find, and look again.',
   'You can also try say, give, throw, attack, eat, drink, fill, pour, push, pull, move, turn, climb, jump, listen, smell and search.',
 ]
 
@@ -334,7 +346,7 @@ export function runVerb(state: GameState, world: WorldDef, command: ParsedComman
     case 'brief': return done({ ...state, verbose: false }, ['Brief descriptions on.'])
     case 'verbose': return done({ ...state, verbose: true }, ['Verbose descriptions on.'])
     case 'say': return done(state, [`You say "${command.text ?? ''}" out loud. Nothing happens.`])
-    case 'throw': return throwVerb(state, command)
+    case 'throw': return throwVerb(state, world, command)
     default: {
       const stub = Object.hasOwn(STUB_RESPONSES, command.verb) ? STUB_RESPONSES[command.verb] : undefined
       const current = command.direct ? { ...state, lastItem: command.direct } : state

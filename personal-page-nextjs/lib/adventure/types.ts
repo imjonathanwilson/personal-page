@@ -55,6 +55,8 @@ export interface GameState {
   lit: ItemId[]
   /** Last noun the player referred to, for "it". */
   lastItem: ItemId | null
+  /** Fatal falls survived through the world's respawn room. */
+  deaths: number
   ended: GameEnding | null
 }
 
@@ -155,7 +157,8 @@ export interface ItemDef {
   location: ItemLocation
   portable?: boolean
   container?: { open?: boolean; openable?: boolean; locked?: boolean; keyId?: ItemId }
-  light?: { fuel?: number; startsLit?: boolean }
+  /** warnAt: fuel levels that print a "growing dim" warning (default [10]). */
+  light?: { fuel?: number; startsLit?: boolean; warnAt?: number[] }
   readable?: string
   /** Points awarded once, when the treasure is first in `world.treasureRoom`. */
   treasure?: { points: number }
@@ -186,6 +189,11 @@ export interface WorldDef {
   isWon: (state: GameState) => boolean
   /** Printed when the game is won. */
   ending: string[]
+  /**
+   * When set, a fatal fall moves the player here with their inventory, prints `message`, adds 1 to
+   * `deaths`, and the game continues. When unset, a fatal fall ends the game (ended = 'died').
+   */
+  respawn?: { room: RoomId; message: string[] }
   /** Runs after every turn that advances `turns` (creatures, timers, lamp warnings). */
   afterTurn?: Hook
   /** World-level verb overrides, run after room and item hooks and before the defaults. */

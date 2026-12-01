@@ -29,6 +29,7 @@ export function createInitialState(world: WorldDef, seed: number): GameState {
     fuel,
     lit,
     lastItem: null,
+    deaths: 0,
     ended: null,
   }
 }
@@ -66,7 +67,7 @@ export function openContents(state: GameState, world: WorldDef, containerId: Ite
 }
 
 /** Items at a location plus, recursively, the contents of open containers there. */
-function reachableFrom(state: GameState, world: WorldDef, location: string): ItemId[] {
+export function reachableFrom(state: GameState, world: WorldDef, location: string): ItemId[] {
   const result: ItemId[] = []
   for (const itemId of itemsAt(state, world, location)) {
     result.push(itemId)

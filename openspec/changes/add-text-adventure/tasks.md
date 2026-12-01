@@ -26,7 +26,7 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 2.4 Orchestrator verification against the spec, then post-mortem and local commit
 
 ## M3. World build
-- [ ] 3.0 Engine gaps first (world.md amendment 14): respawn and `deaths`, per-light `warnAt`, a helper API for world authors, and world verbs followed by an adjective and noun. Each gets tests and a mutation check.
+- [x] 3.0 Engine gaps first (world.md amendment 14): respawn and `deaths`, per-light `warnAt`, a helper API for world authors, and world verbs followed by an adjective and noun. Each gets tests and a mutation check.
 - [ ] 3.1 World data for every room, item, creature and message. The skeleton is generated from `plans/10-text-adventure/world-design.json`; agents add prose and hooks.
 - [ ] 3.2 Golden walkthrough reaches max score (Vitest and CLI)
 - [ ] 3.3 Graph lint, consumable-item test, fuel-margin test
@@ -37,6 +37,7 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [ ] 4.1 `AdventureConsole` (scrollback, input, history, saves in localStorage)
 - [ ] 4.2 `fsTree` program node, `TerminalContent` branch, `InfoContent` listing
 - [ ] 4.3 `/#play` deep link; mobile layout
+- [ ] 4.3a Lazy-load the engine and world (dynamic import on first open), and wrap `AdventureConsole` in an error boundary so a game crash never takes down the 3D site
 - [ ] 4.4 Update the existing fsn icon-kind expectation
 - [ ] 4.5 Playwright specs (chromium and mobile; `NEXT_PUBLIC_FSN=0` build)
 - [ ] 4.6 Orchestrator verification against the spec, then post-mortem and local commit
