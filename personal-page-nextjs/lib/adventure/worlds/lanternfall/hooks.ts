@@ -75,6 +75,7 @@ export function roomDescription(roomId: RoomId, base: string, state: GameState, 
       if (count < treasureIds(world).length) return variants.nearly
       return variants.all
     }
+    case 'ice_hall': return solved(state, 'p_ice') ? variants.melted : variants.frozen
     case 'hollow': return mothsLured(state) ? variants.empty : variants.moths
     case 'eye_corridor': return solved(state, 'p_mirror') ? variants.open : variants.shut
     case 'bell_vault': return solved(state, 'p_bells') ? variants.open : variants.shut

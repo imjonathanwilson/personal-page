@@ -29,6 +29,8 @@ export function createInitialState(world: WorldDef, seed: number): GameState {
     fuel,
     lit,
     lastItem: null,
+    pending: null,
+    lastCommand: null,
     deaths: 0,
     ended: null,
   }

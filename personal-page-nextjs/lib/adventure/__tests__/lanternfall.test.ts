@@ -210,11 +210,13 @@ describe('lanternfall hooks and messages', () => {
   it('HOMEWARD does nothing away from the far shore', () => {
     for (const room of ['lamp_hall', 'chain_gallery', 'north_landing']) {
       for (const command of ['say homeward', 'homeward']) {
-        const before = withLitLantern(teleport(start, room))
+        // One wait first, so the one-time lantern-lighting award is already in `before`.
+        const before = engine.step(withLitLantern(teleport(start, room)), 'wait').state
         const result = engine.step(before, command)
         expect(textOf(result.output), `${room} ${command}`).toContain(MESSAGES.homewardElsewhere.toLowerCase())
         expect(result.state.awarded).not.toContain('e_homeward')
-        expect(result.state.awarded.filter((eventId) => eventId !== 'e_light')).toEqual(before.awarded.filter((eventId) => eventId !== 'e_light'))
+        expect(result.state.awarded, `${room} ${command}`).toEqual(before.awarded)
+        expect(result.state.score, `${room} ${command}`).toBe(before.score)
       }
     }
   })
@@ -226,11 +228,13 @@ describe('lanternfall hooks and messages', () => {
   })
 
   it('filling the lantern at the vat resets its fuel to 400', () => {
-    const before = { ...withLitLantern(teleport(start, 'lamp_hall')), fuel: { ...start.fuel, lantern: 100 } }
-    const result = engine.step(before, 'fill lantern')
-    // The fill sets 400; the turn it takes may burn one unit.
-    expect(result.state.fuel.lantern).toBeGreaterThanOrEqual(399)
-    expect(result.state.fuel.lantern).toBeLessThanOrEqual(400)
+    const hall = teleport(start, 'lamp_hall')
+    // Lit: the fill sets 400, then the end-of-turn burn takes exactly one unit.
+    const litBefore = { ...withLitLantern(hall), fuel: { ...start.fuel, lantern: 100 } }
+    expect(engine.step(litBefore, 'fill lantern').state.fuel.lantern).toBe(399)
+    // Unlit: nothing burns, so the vat leaves it at exactly 400.
+    const unlitBefore = { ...carry(hall, 'lantern'), fuel: { ...start.fuel, lantern: 100 } }
+    expect(engine.step(unlitBefore, 'fill lantern').state.fuel.lantern).toBe(400)
   })
 
   it('every dark-room fall can only happen after a light is out (lit lantern never falls)', () => {
@@ -347,13 +351,15 @@ describe('lanternfall playtest regressions', () => {
       }
     })
 
-    it('an ambiguity or missing-object prompt says how to answer it', () => {
+    it('an ambiguity or missing-object prompt is a plain question the next input answers', () => {
       const vault = withLitLantern(teleport(start, 'bell_vault'))
-      const ambiguous = textOf(engine.step(vault, 'ring bell').output)
-      expect(ambiguous).toContain('which do you mean')
-      expect(ambiguous).toContain('type the whole command')
-      expect(ambiguous).toMatch(/"ring (great|middle|small) bell"/)
-      expect(textOf(engine.step(lodge, 'unlock').output)).toContain('type the whole command')
+      const ambiguous = engine.step(vault, 'ring bell')
+      expect(textOf(ambiguous.output)).toContain('which do you mean')
+      expect(textOf(ambiguous.output)).not.toContain('whole command')
+      expect(textOf(engine.step(ambiguous.state, 'middle').output)).toContain('middle bell')
+      const missing = engine.step(lodge, 'unlock')
+      expect(textOf(missing.output)).toContain('what do you want to unlock?')
+      expect(textOf(missing.output)).not.toContain('whole command')
     })
 
     it('an adjective alone, a plural, "using" and "pick up" resolve', () => {

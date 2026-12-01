@@ -97,6 +97,16 @@ export function parseSave(data: string, world: WorldDef): ParsedSave {
   if (raw.lastItem !== null && (typeof raw.lastItem !== 'string' || !hasItem(raw.lastItem))) {
     return fail('unknown last item')
   }
+  if (raw.lastCommand !== null && typeof raw.lastCommand !== 'string') return fail('the last command is malformed')
+  if (raw.pending !== null) {
+    const pending = raw.pending
+    if (!isRecord(pending)) return fail('the pending question is malformed')
+    const textOk = ['raw', 'before', 'after'].every((key) => Object.hasOwn(pending, key) && typeof pending[key] === 'string')
+    if (!textOk) return fail('the pending question is malformed')
+    if (pending.candidates !== null && !(isStringArray(pending.candidates) && pending.candidates.every((itemId) => hasItem(itemId)))) {
+      return fail('the pending question is malformed')
+    }
+  }
   const endings: Array<GameEnding | null> = ['won', 'died', 'quit', null]
   if (!endings.includes(raw.ended as GameEnding | null)) return fail('unknown ending')
 

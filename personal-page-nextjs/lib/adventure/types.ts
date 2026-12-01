@@ -55,9 +55,26 @@ export interface GameState {
   lit: ItemId[]
   /** Last noun the player referred to, for "it". */
   lastItem: ItemId | null
+  /** The question the game last asked ("Which do you mean...?", "What do you want to unlock?"), or null. Cleared by any other input. */
+  pending: PendingPrompt | null
+  /** Raw text of the last command that parsed and was not a meta command, for "again". */
+  lastCommand: string | null
   /** Fatal falls survived through the world's respawn room. */
   deaths: number
   ended: GameEnding | null
+}
+
+/**
+ * An unanswered clarification. The player's next input, if it is not a complete command, is slotted
+ * between `before` and `after` (normalised command words) and the result is parsed again.
+ */
+export interface PendingPrompt {
+  /** The command as it was understood so far, for display and debugging. */
+  raw: string
+  before: string
+  after: string
+  /** For an ambiguous noun, the items the answer must pick from; null for a missing object. */
+  candidates: ItemId[] | null
 }
 
 /** Parser output. Two-word commands fill only verb and direct. */
@@ -84,7 +101,7 @@ export interface ParsedCommand {
  */
 export type ParseResult =
   | { ok: true; command: ParsedCommand }
-  | { ok: false; message: string }
+  | { ok: false; message: string; pending?: PendingPrompt }
 
 export type Effect =
   | { kind: 'save'; data: string }

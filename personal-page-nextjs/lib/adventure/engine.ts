@@ -5,11 +5,12 @@ import { parseSave, serializeSave } from './save.ts'
 import { createInitialState } from './state.ts'
 import { describeRoom, runVerb } from './verbs.ts'
 import type {
-  Effect, Engine, GameState, Hook, HookContext, ParsedCommand, StepResult, WorldDef,
+  Effect, Engine, GameState, Hook, HookContext, ParsedCommand, ParseResult, StepResult, WorldDef,
 } from './types.ts'
 
 const ENDED_ALLOWED_VERBS = ['restart', 'restore', 'quit', 'score', 'help']
 const DEFAULT_WARN_AT = [10]
+const AGAIN_WORDS = ['again', 'g']
 
 function hookContext(state: GameState, world: WorldDef, command: ParsedCommand): HookContext {
   return { state, world, command, random }
@@ -85,18 +86,49 @@ export function createEngine(world: WorldDef): Engine {
     return { state: current, output: lines }
   }
 
+  /** Parse input, first trying it as the answer to a pending question when it is not a command on its own. */
+  function parseWithPending(state: GameState, input: string): ParseResult {
+    const direct = parse(input, state, world)
+    if (direct.ok || state.pending === null || state.ended !== null) return direct
+    const { before, after, candidates } = state.pending
+    const answered = parse([before, input, after].join(' '), state, world)
+    if (answered.ok) {
+      const slotted = [answered.command.direct, answered.command.indirect].filter((itemId) => itemId !== undefined)
+      if (candidates !== null && !slotted.some((itemId) => candidates.includes(itemId))) return direct
+      return answered
+    }
+    // Still unclear (for example the answer matched two things): ask again.
+    return answered.pending ? answered : direct
+  }
+
   function step(state: GameState, input: string): StepResult {
-    const parsed = parse(input, state, world)
+    if (AGAIN_WORDS.includes(input.trim().toLowerCase())) {
+      if (state.ended === null && state.lastCommand !== null) return run({ ...state, pending: null }, state.lastCommand)
+      const message = state.ended !== null ? 'The game is over. Type restart or restore.' : 'There is nothing to repeat yet.'
+      return { state: state.pending === null ? state : { ...state, pending: null }, output: [message], effects: [] }
+    }
+    return run(state, input)
+  }
+
+  function run(state: GameState, input: string): StepResult {
+    const parsed = parseWithPending(state, input)
     if (!parsed.ok) {
       // After the end, only a few verbs work; anything unparseable gets the game-over notice.
-      return { state, output: [state.ended !== null ? 'The game is over. Type restart or restore.' : parsed.message], effects: [] }
+      const pending = state.ended === null ? parsed.pending ?? null : null
+      const next = pending === null && state.pending === null ? state : { ...state, pending }
+      return { state: next, output: [state.ended !== null ? 'The game is over. Type restart or restore.' : parsed.message], effects: [] }
     }
     const command = parsed.command
     if (state.ended !== null && !ENDED_ALLOWED_VERBS.includes(command.verb)) {
       return { state, output: ['The game is over. Type restart or restore.'], effects: [] }
     }
     const isMeta = META_VERBS.includes(command.verb)
-    const primed = command.direct ? { ...state, lastItem: command.direct } : state
+    const primed: GameState = {
+      ...state,
+      lastItem: command.direct ?? state.lastItem,
+      pending: null,
+      lastCommand: isMeta ? state.lastCommand : command.raw,
+    }
 
     let current = primed
     let output: string[] = []

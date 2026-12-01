@@ -1,5 +1,5 @@
 import { bareName, hasLight, itemsInScope } from './state.ts'
-import type { Direction, GameState, ItemId, ParseResult, ParsedCommand, WorldDef } from './types.ts'
+import type { Direction, GameState, ItemId, ParseResult, ParsedCommand, PendingPrompt, WorldDef } from './types.ts'
 
 const DIRECTION_WORDS: Record<string, Direction> = Object.assign(Object.create(null), {
   n: 'north', north: 'north',
@@ -86,7 +86,7 @@ function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
 }
 
-type NounResult = { ok: true; id: ItemId } | { ok: false; message: string }
+type NounResult = { ok: true; id: ItemId } | { ok: false; message: string; candidates?: ItemId[] }
 
 /** Words printed in the current room: its text, its name and the lines for items lying in it. */
 function sceneryWords(state: GameState, world: WorldDef, scope: ItemId[]): Set<string> {
@@ -159,22 +159,19 @@ function resolveNoun(
   if (candidates.length === 0) return failedNoun(phrase, verb, tokens, raw, state, world, scope)
   if (candidates.length > 1) {
     const names = candidates.map((itemId) => `the ${bareName(world.items[itemId])}`)
-    return { ok: false, message: `Which do you mean, ${joinNames(names)}? ${ambiguityHint(verb, candidates, world)}` }
+    return { ok: false, message: `Which do you mean, ${joinNames(names)}?`, candidates }
   }
   return { ok: true, id: candidates[0] }
 }
 
-/** "Say it in one command, e.g. ring great bell": names an adjective that tells the first candidate apart. */
-function ambiguityHint(verb: string, candidates: ItemId[], world: WorldDef): string {
-  const first = world.items[candidates[0]]
-  const others = candidates.slice(1).map((itemId) => world.items[itemId])
-  const adjective = first.adjectives?.find((word) => others.every((item) => !item.adjectives?.includes(word)))
-  const example = adjective ? `${verb} ${adjective} ${first.nouns[0]}` : `${verb} ${first.nouns[0]}`
-  return `Type the whole command again, for example "${example}".`
+function missingObject(verb: string): string {
+  return `What do you want to ${NEEDS_OBJECT[verb] ?? verb}?`
 }
 
-function missingObject(verb: string): string {
-  return `What do you want to ${NEEDS_OBJECT[verb] ?? verb}? Type the whole command, for example "${verb} lantern".`
+/** A failed parse that asks a question. The answer replaces nothing: it goes between `before` and `after`. */
+function asking(message: string, before: string[], after: string[], candidates?: ItemId[]): ParseResult {
+  const pending: PendingPrompt = { raw: [...before, ...after].join(' '), before: before.join(' '), after: after.join(' '), candidates: candidates ?? null }
+  return { ok: false, message, pending }
 }
 
 export function parse(input: string, state: GameState, world: WorldDef): ParseResult {
@@ -193,18 +190,21 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   }
 
   let verb: string | null = null
+  let restStart = 0
   let rest = tokens
   const phrase = PHRASES.find((entry) => entry.words.every((word, index) => tokens[index] === word))
   if (phrase) {
     verb = phrase.verb
-    rest = tokens.slice(phrase.words.length)
+    restStart = phrase.words.length
+    rest = tokens.slice(restStart)
   } else {
     const first = tokens[0]
     const worldVerb = world.vocabulary && Object.hasOwn(world.vocabulary, first) ? world.vocabulary[first] : undefined
     const canonical = worldVerb ?? VERB_SYNONYMS[first] ?? first
     if (KNOWN_VERBS.includes(canonical) || worldVerb !== undefined) {
       verb = canonical
-      rest = tokens.slice(1)
+      restStart = 1
+      rest = tokens.slice(restStart)
     }
   }
   if (verb === null) return { ok: false, message: `I don't know the word "${tokens[0]}".` }
@@ -241,7 +241,7 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
 
   const command: ParsedCommand = { verb, raw }
   if (rest.length === 0) {
-    if (verb in NEEDS_OBJECT) return { ok: false, message: missingObject(verb) }
+    if (verb in NEEDS_OBJECT) return asking(missingObject(verb), tokens, [])
     return { ok: true, command }
   }
 
@@ -252,7 +252,7 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
       command.direction = facing
       rest = rest.slice(0, -1)
       if (TURN_LINKS.includes(rest[rest.length - 1])) rest = rest.slice(0, -1)
-      if (rest.length === 0) return { ok: false, message: missingObject(verb) }
+      if (rest.length === 0) return asking(missingObject(verb), tokens.slice(0, restStart), tokens.slice(restStart))
     }
   }
 
@@ -264,9 +264,10 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     directPhrase = rest.slice(0, splitAt)
     indirectPhrase = rest.slice(splitAt + 1)
     command.preposition = rest[splitAt] as Preposition
-    if (directPhrase.length === 0 || indirectPhrase.length === 0) {
-      return { ok: false, message: missingObject(verb) }
+    if (directPhrase.length === 0) {
+      return asking(missingObject(verb), tokens.slice(0, restStart), tokens.slice(restStart))
     }
+    if (indirectPhrase.length === 0) return asking(missingObject(verb), tokens, [])
   }
 
   const scope = itemsInScope(state, world)
@@ -275,22 +276,28 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     else return { ok: false, message: `You can't ${verb} everything at once.` }
   } else {
     const direct = resolveNoun(directPhrase, state, world, scope, verb, tokens, raw)
-    if (!direct.ok) return direct
+    if (!direct.ok) {
+      if (!direct.candidates) return direct
+      return asking(direct.message, tokens.slice(0, restStart), tokens.slice(restStart + directPhrase.length), direct.candidates)
+    }
     command.direct = direct.id
   }
   if (indirectPhrase.length > 0) {
     const indirect = resolveNoun(indirectPhrase, state, world, scope, verb, tokens, raw)
-    if (!indirect.ok) return indirect
+    if (!indirect.ok) {
+      if (!indirect.candidates) return indirect
+      const end = restStart + splitAt + 1 + indirectPhrase.length
+      return asking(indirect.message, tokens.slice(0, restStart + splitAt + 1), tokens.slice(end), indirect.candidates)
+    }
     command.indirect = indirect.id
   }
 
   if (verb === 'put' && command.indirect === undefined) {
-    return { ok: false, message: `Where do you want to put the ${bareName(world.items[command.direct as ItemId])}?` }
+    return asking(`Where do you want to put the ${bareName(world.items[command.direct as ItemId])}?`, [...tokens, 'in'], [])
   }
   const lockable = command.direct !== undefined && world.items[command.direct].container?.keyId !== undefined
   if ((verb === 'unlock' || verb === 'lock') && command.indirect === undefined && (lockable || command.direct === undefined)) {
-    const noun = command.direct === undefined ? 'box' : world.items[command.direct].nouns[0]
-    return { ok: false, message: `What do you want to ${verb} it with? Type the whole command, for example "${verb} ${noun} with key".` }
+    return asking(`What do you want to ${verb} it with?`, [...tokens, 'with'], [])
   }
   return { ok: true, command }
 }

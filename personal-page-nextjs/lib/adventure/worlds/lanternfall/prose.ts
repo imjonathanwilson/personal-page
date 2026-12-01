@@ -8,7 +8,7 @@ export const ROOM_TEXT: Record<string, { description: string; brief?: string }> 
   },
   lodge: {
     description:
-      'Pegs line the walls of this low room, and most have been empty for years. The hearth is wide enough to roast a goat and has long since gone cold, its stones carved and worn. Daylight comes in at the door, which opens east onto the pass road.',
+      'Pegs line the walls of this low room, and most have stood empty for years. One still holds an old coat. The hearth is wide enough to roast a goat and has long since gone cold, its stones carved and worn. Daylight comes in at the door, which opens east onto the pass road.',
   },
   cairn: {
     description:
@@ -52,7 +52,7 @@ export const ROOM_TEXT: Record<string, { description: string; brief?: string }> 
   },
   archive: {
     description:
-      "Pigeonholes climb into the dark, stuffed with papers gone the colour of tea. A leaf pinned by the door lists the Lamp's eleven keepings, from a tin star to a gold link. Beside it a note says amber was the first pane and that the last link was never found. Southeast leads out.",
+      "Pigeonholes climb into the dark, stuffed with papers gone the colour of tea. Every record in them names the Lamp's eleven keepings, from a tin star to a gold link, and the oldest says amber was the first pane. Southeast leads out.",
   },
   moth_stair: {
     description:
@@ -191,6 +191,7 @@ export const ROOM_TEXT: Record<string, { description: string; brief?: string }> 
 export const ROOM_VARIANTS: {
   lamp_hall: { none: string; few: string; many: string; nearly: string; all: string; kindled: string }
   hollow: { moths: string; empty: string }
+  ice_hall: { frozen: string; melted: string }
   [roomId: string]: Record<string, string>
 } = {
   lamp_hall: {
@@ -207,7 +208,13 @@ export const ROOM_VARIANTS: {
     moths:
       'The air is warm and smells of honey and dust. Moths smother the floor and walls in a living blanket, and their green glow lights the whole hollow. Something pale lies hidden under the thickest drift. They shift and settle around you. The only way out is north.',
     empty:
-      'The hollow is still and warm, and its glow has dimmed to a few stragglers in the corners, which are the only light left. Shed silk lies in pale drifts on the floor. The moths have gone to the choir, and the only way out is north.',
+      'The hollow is still and warm, and the green glow has gone out of it. Shed silk lies in pale drifts on the floor, and the air smells of honey and dust. The only way out is north.',
+  },
+  ice_hall: {
+    frozen:
+      'A round pool lies frozen here, the ice as thick and clear as a lens. Something glints at its heart, far out of reach. The cold is enormous and patient. The only way out is west.',
+    melted:
+      'A shallow pool of meltwater fills the round hollow, and the cold has gone out of the room. Rime clings to the stone where the ice stood. The only way out is west.',
   },
   eye_corridor: {
     shut: 'A long plain passage ends at a door of dark wood with a blank glass eye set in its centre. The eye looks back at you without interest. The corridor runs west to the sunlit shaft, and the door, when it opens, leads east.',
@@ -506,7 +513,7 @@ export const MESSAGES = {
   vatFull: 'You dip the lantern in again, but it is brimming already. The soft wax closes over the mark you made.',
   keepingLaid: 'The keeping settles on the flagstones beneath the Great Lamp, and the hall seems to take note.',
   mothsIgnore: 'The moths here stay on their looms. It is the choir below, where they gather, that wants a light on the floor.',
-  ringDoorWord: 'The ring-door has no handle and no keyhole. It wants a word spoken, not a shoulder or a key.',
+  ringDoorWord: 'The ring-door has no handle and no keyhole. It wants a word spoken, and no shoulder or key will do.',
   ringDoorOpen: 'The ring-door already stands open, warm light spilling through it.',
   ringDoorKnock: 'Your knuckles ring on the black stone, and the door waits, unmoved. It listens for something else.',
   vatNoLantern: 'You have nothing to fill.',
@@ -570,7 +577,7 @@ export const MESSAGES = {
   blockedBells: 'The ceiling above is solid stone. If there is a way up, the vault is keeping it to itself.',
   blockedFerry: 'The chain hangs slack into the black water, and the winch has no handle to take it up.',
   blockedSluice: 'The steps go down into black water, and you are not that fond of swimming.',
-  blockedHomeward: 'The ring-door stays shut. It wants a word, not a shoulder.',
+  blockedHomeward: 'The ring-door stays shut until someone speaks the word it wants.',
   blockedRope: 'The shaft below is far too deep to climb unaided. A rope fixed to something solid might serve.',
   tuningRings: 'The silver bell rings once, very true, and the note hangs in the air for a long while.',
   winchFitted: 'The crank sits in its socket now, and the chain beyond it hums faintly.',
