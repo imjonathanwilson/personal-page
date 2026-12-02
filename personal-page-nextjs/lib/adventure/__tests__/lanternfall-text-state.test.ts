@@ -68,7 +68,8 @@ function isGenericWord(word: string): boolean {
 }
 
 function mentions(text: string, word: string): boolean {
-  return new RegExp(`\\b${word.replace(/-/g, '\\-')}(?:s|es)?\\b`, 'i').test(text)
+  const escaped = word.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
+  return new RegExp(`\\b${escaped}(?:s|es)?\\b`, 'i').test(text)
 }
 
 // "Something glints at its heart", "lies hidden", "a faint gleam of gold". Plain "glints" (the rat nest) is scenery.
