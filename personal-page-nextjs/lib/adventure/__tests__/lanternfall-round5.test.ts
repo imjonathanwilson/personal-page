@@ -6,7 +6,8 @@ const engine = newLanternfall()
 
 describe('M5 round 5: the moth hood is only covered in the Larval Hollow', () => {
   it('a hood carried out of the hollow can be dropped and picked up again anywhere', () => {
-    for (const room of ['lodge', 'pass_road', 'lamp_hall', 'moth_choir', 'silk_ledge', 'ice_hall', 'rime_stair', 'moth_stair']) {
+    // Not lamp_hall: a hood dropped there scores and stays home (round 5b, below).
+    for (const room of ['lodge', 'pass_road', 'moth_choir', 'silk_ledge', 'ice_hall', 'rime_stair', 'moth_stair']) {
       const base = teleport(carry(withLitLantern(engine.start(1).state), 'silk_hood'), room)
       const run = runCommands(engine, base, ['drop hood', 'take hood'])
       expect(run.state.items.silk_hood, `${room}: ${textOf(run.output)}`).toBe('inventory')
@@ -136,5 +137,22 @@ describe('M5 round 5: open with the key, movement words, wait phrasings', () => 
     expect(textOf(engine.step(base, 'light shrine lamp with lantern').output)).toContain('handed to her')
     const given = engine.step(base, 'give lantern to shade').state
     expect(textOf(engine.step(given, 'light shrine lamp').output)).toContain('already burning')
+  })
+})
+
+describe('M5 round 5b: every scored keeping stays home, the hood included', () => {
+  const KEEPINGS = ['tin_star', 'founder_candle', 'tuning_bell', 'amber_pane', 'prism', 'silk_hood', 'rime_crown', 'hand_glass', 'signet', 'last_link', 'ember']
+
+  it('take and take all refuse a scored keeping lying in Lantern Hall', () => {
+    for (const keeping of KEEPINGS) {
+      const laid = runCommands(engine, teleport(carry(withLitLantern(engine.start(1).state), keeping), 'lamp_hall'), ['drop all']).state
+      expect(laid.awarded, keeping).toContain(`treasure:${keeping}`)
+      const noun = keeping === 'silk_hood' ? 'hood' : keeping.replace('_', ' ')
+      for (const command of [`take ${noun}`, 'take all', 'get all']) {
+        const run = runCommands(engine, laid, [command])
+        expect(run.state.items[keeping], `${keeping}: ${command}`).toBe('lamp_hall')
+      }
+      expect(textOf(runCommands(engine, laid, [`take ${noun}`]).output), keeping).toContain('home now')
+    }
   })
 })

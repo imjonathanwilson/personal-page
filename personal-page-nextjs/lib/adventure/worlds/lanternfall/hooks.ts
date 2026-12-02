@@ -284,11 +284,12 @@ function isKeepingHome(state: GameState, itemId: ItemId): boolean {
 const takeHandler: Handler = ({ state, world, command }) => {
   // The moths cover the hood only where they roost: once it is out of the hollow it is just a hood.
   const hoodCovered = state.items.silk_hood === HOOD_ROOM && state.location === HOOD_ROOM && !mothsLured(state)
+  // A keeping already home stays home, the hood included, so this answer comes before the hood's own rule.
+  if (command.direct !== undefined && isKeepingHome(state, command.direct)) return handled(state, [MESSAGES.keepingHome])
   if (command.direct === 'silk_hood') {
     if (state.items.silk_hood !== HOOD_ROOM) return null
     return mothsLured(state) ? pass(state, [MESSAGES.hoodFree]) : handled(state, [MESSAGES.hoodCovered])
   }
-  if (command.direct !== undefined && isKeepingHome(state, command.direct)) return handled(state, [MESSAGES.keepingHome])
   if (command.all && (hoodCovered || state.location === TREASURE_ROOM)) {
     // Take everything except the hood, which the moths still cover, and the keepings already home.
     let current = state
