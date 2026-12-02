@@ -141,6 +141,8 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
     if (!input) return;
     const keepInputVisible = () => input.scrollIntoView({ block: "nearest" });
     const viewport = window.visualViewport;
+    // The autofocus attribute fires before this effect adds its listener, so do the first scroll here.
+    if (document.activeElement === input) keepInputVisible();
     input.addEventListener("focus", keepInputVisible);
     viewport?.addEventListener("resize", keepInputVisible);
     return () => {

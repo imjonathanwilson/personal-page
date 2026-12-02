@@ -549,6 +549,44 @@ test.describe('lanternfall', () => {
     await expect(page.getByTestId('adventure-console')).toBeVisible()
   })
 
+  // Round 9: on a landscape phone or a short desktop window the sheet is only 55dvh high, and the input row used to sit
+  // below the fold when the game opened (and a couple of pixels clipped after each command).
+  const SHORT_VIEWPORTS = [
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+    { width: 568, height: 320 },
+    { width: 1024, height: 400 },
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]
+  for (const viewport of SHORT_VIEWPORTS) {
+    test(`the prompt is fully visible at ${viewport.width}x${viewport.height}, on opening and after commands`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await openGame(page)
+      await ensureTerminalOpen(page)
+      const promptInView = async (when: string) => {
+        await expect.poll(
+          async () => {
+            const box = await input(page).boundingBox()
+            const sheet = await page.getByTestId('terminal-panel').boundingBox()
+            if (!box || !sheet) return 'missing'
+            const bottomLimit = Math.min(viewport.height, sheet.y + sheet.height)
+            return box.y >= 0 && box.y + box.height <= bottomLimit + 0.5 ? 'visible' : `input ${box.y}..${box.y + box.height} limit ${bottomLimit} (${when})`
+          },
+          { timeout: 5000 },
+        ).toBe('visible')
+      }
+      await promptInView('opening')
+      for (const command of ['look', 'west', 'inventory', 'help']) {
+        await input(page).fill(command)
+        await input(page).press('Enter')
+        await promptInView(`after ${command}`)
+      }
+      await input(page).fill('look')
+      await expect(input(page)).toHaveValue('look')
+    })
+  }
+
   test('the fsn tree still lists the game as a project file', async () => {
     test.skip(TERMINAL_ONLY, 'tree data is build independent; checked once')
     const node = findNode(GAME_PATH)

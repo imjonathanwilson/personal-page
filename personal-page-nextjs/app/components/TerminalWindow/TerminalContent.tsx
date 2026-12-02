@@ -16,7 +16,7 @@ export default function TerminalContent() {
   if (!openFilePath || !node) return <InfoContent />
 
   return (
-    <div className={styles.file} data-testid="terminal-file">
+    <div className={`${styles.file} ${node.program === 'adventure' ? styles.fileGame : ''}`} data-testid="terminal-file">
       <div className={styles.commandLine}>
         <span className={styles.prompt}>&gt; </span>
         <span className={styles.command}>

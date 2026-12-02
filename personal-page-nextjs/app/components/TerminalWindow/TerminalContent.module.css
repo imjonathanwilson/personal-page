@@ -3,6 +3,23 @@
   text-align: left;
 }
 
+/* In the bottom-docked sheet the game fills the sheet body: the command line and the close button keep their
+   height and the log inside the console gives way, so the prompt is never below the fold. */
+@media (max-width: 768px), (max-height: 500px) {
+  .fileGame {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .fileGame > .commandLine,
+  .fileGame > .close {
+    flex: none;
+    align-self: flex-start;
+  }
+}
+
 .commandLine {
   margin-bottom: 12px;
 }

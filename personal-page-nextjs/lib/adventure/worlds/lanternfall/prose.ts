@@ -566,6 +566,7 @@ export const MESSAGES = {
     'You run your fingers along the hearthstone. One stone shifts, and under it lies a small brass key. Letters cut into the hearthstone read: THE LIGHT GOES HOMEWARD, HEARTH TO HEARTH.',
   crankFit:
     'You slot the crank into the winch. It turns with a heavy, satisfied clank, and out in the dark the ferry chain begins to hum.',
+  crankNotHeld: "The crank's square end would fit the winch's handle socket, but you are not holding it.",
   crankNeedsWinch: 'The crank has a square end, and nothing here has a square hole for it.',
   ferryRide: 'The chain clanks taut and the ferry slides out over the black water, carrying you across.',
   bellGreat: 'The great bell speaks, one slow note that you feel in your ribs.',
@@ -630,10 +631,12 @@ export const MESSAGES = {
   tuningRings: 'The silver bell rings once, very true, and the note hangs in the air for a long while.',
   keepingHome: 'The keepings that lie beneath the Great Lamp are home now, and stay there.',
   shardsEmptied: 'A drift of glass shards, thousands of them, from the panes of the Deep Lamp. You have turned them over and found what they hid.',
+  hearthSearched:
+    'A broad hearthstone, worn into a shallow dish by nine winters of cold. Letters are cut along its front. One stone at the edge has been shifted and set back, and nothing lies under it now.',
   sheetAside: 'A grey dust sheet, stiff as a sail, dragged aside into a heap against the wall.',
   winchFitted: 'A squat iron winch bolted to the stage, wound with the ferry chain. The crank sits in its handle socket now, and the chain beyond it hums faintly.',
   iceMelted: 'The ice has slumped into a shallow pool of meltwater, and the cold has gone out of the room.',
-  ringTied: 'Your rope is knotted through it now and hangs away into the shaft.',
+  ringTied: 'A stout iron ring set in the rock at the shaft rim. Your rope is knotted through it now and hangs away into the shaft.',
   shrineBurning: 'A small bronze shrine lamp in the wall bracket, burning with a steady golden flame. Words are cut in the stone beneath it.',
   shadeDeclinesOther: 'The shade looks at it, then at you, and shakes her head gently. It is a lit lantern she is waiting for.',
   shadeSatisfied: 'A woman made of lamplight and patience, with a wickmaster\'s apron and her hands cupped around nothing. Her shrine lamp burns behind her, and she looks content.',

@@ -95,10 +95,25 @@
   color: var(--color-cyan);
 }
 
-/* The mobile terminal is a 55dvh sheet: keep the input inside it, clear of the on-screen keyboard. */
+/* The mobile terminal is a 55dvh sheet: keep the input inside it, clear of the on-screen keyboard.
+   The console fills the sheet body and the log gives way, so the prompt is never pushed below the
+   fold (a landscape phone or a short window leaves little room under the header and padding). */
 @media (max-width: 768px), (max-height: 500px) {
+  .console {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   .log {
+    flex: 1 1 auto;
+    min-height: 2.4em;
     max-height: 28dvh;
+  }
+
+  .inputRow {
+    flex: none;
   }
 
   .manualButton {

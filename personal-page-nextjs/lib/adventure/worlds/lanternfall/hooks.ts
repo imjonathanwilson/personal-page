@@ -99,8 +99,9 @@ export function roomDescription(roomId: RoomId, base: string, state: GameState, 
 /** Item descriptions that change as puzzles are solved. Returns the plain text when there is no change. */
 export function itemDescription(itemId: ItemId, base: string): string | ((state: GameState) => string) {
   switch (itemId) {
+    case 'hearth': return (state) => (state.items.brass_key === 'nowhere' ? base : MESSAGES.hearthSearched)
     case 'ice_sheet': return (state) => (solved(state, 'p_ice') ? MESSAGES.iceMelted : base)
-    case 'iron_ring': return (state) => (solved(state, 'p_rope') ? `${base} ${MESSAGES.ringTied}` : base)
+    case 'iron_ring': return (state) => (solved(state, 'p_rope') ? MESSAGES.ringTied : base)
     case 'shards': return (state) => (state.items.last_link === 'nowhere' ? base : MESSAGES.shardsEmptied)
     case 'dust_sheet': return (state) => (state.items.amber_pane === 'nowhere' ? base : MESSAGES.sheetAside)
     case 'winch': return (state) => (solved(state, 'p_ferry') ? MESSAGES.winchFitted : base)
@@ -187,8 +188,16 @@ const moveHandler: Handler = (context) => {
   return handled(revealed, [MESSAGES.sheetMoved])
 }
 
-const turnHandler: Handler = ({ state, world, command }) => {
-  if (command.direct === 'crank') return handled(state, [MESSAGES.crankNeedsWinch])
+const turnHandler: Handler = (context) => {
+  const { state, world, command } = context
+  // Turning the crank where the unfitted winch stands is the same act as fitting it ("turn crank in winch").
+  if (command.direct === 'crank' || (command.direct === 'winch' && command.indirect === 'crank')) {
+    const winchHere = state.items.winch === state.location && !solved(state, 'p_ferry')
+    if (winchHere && state.items.crank === 'inventory') {
+      return putHandler({ ...context, command: { ...command, verb: 'put', direct: 'crank', indirect: 'winch' } })
+    }
+    return handled(state, [winchHere ? MESSAGES.crankNotHeld : MESSAGES.crankNeedsWinch])
+  }
   if (command.direct === 'wheel') {
     if (solved(state, 'p_sluice')) return handled(state, [MESSAGES.wheelDone])
     const drained = setFlag(state, 'puzzle:p_sluice', true)
@@ -255,6 +264,8 @@ const tieHandler: Handler = ({ state, command }) => {
 const giveHandler: Handler = ({ state, command }) => {
   if (command.indirect !== 'shade') return null
   const gift = command.direct
+  // Once her lamp burns she is content, whatever else is offered.
+  if (solved(state, 'p_shade') && gift !== undefined && state.items[gift] === 'inventory') return handled(state, [MESSAGES.shadeDone])
   if (gift === 'tallow_candle' || gift === 'founder_candle') {
     const flame = isLit(state, gift)
     return handled(state, [flame ? MESSAGES.shadeDeclinesCandle : MESSAGES.shadeDeclinesColdCandle])
