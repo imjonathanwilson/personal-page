@@ -82,3 +82,10 @@
 - On desktop the window can be dragged by its title bar (kept on screen) and rolled up. On a phone it fills the screen, and its buttons are 44px tap targets.
 - It behaves as a modal dialog. Tab stays inside it, the arrow keys turn pages, and Escape closes only the manual and puts the cursor back in the game. Keys pressed in the manual never reach the navigator's shortcuts. It reopens on the last page you read.
 - Tests: 20 new Playwright tests per project. The test writer found two bugs, and both are fixed: focus was lost after choosing a page from Contents (Escape then closed the whole game), and the close button was 36px tall on mobile.
+
+## 2026-12-02 — M5 adversarial playtest (in progress)
+- Each round runs three finders in parallel (a blind CLI player, a systems breaker, a UI tester), then a verifier that reproduces every finding before it fixes it. Every finding, including rejected ones, is a row in `plans/10-text-adventure/m5-findings.md` (67 rows so far).
+- By round: 1: 3 major, 7 minor. 2: 2 blockers, 1 major, 6 minor. 3: 2 major, 5 minor. 4: 1 blocker, 1 major, 4 minor. 4b: 1 blocker, 4 minor. 5: 1 blocker, 10 minor. 5b: 1 major, 2 minor. 6: 11 minor.
+- The blockers were softlocks. Three came from the light rules, so round 4b replaced them with one rule and an exhaustive check over 838,791 starting configurations (`npm run check:light`, sharded). After the round 5 hood softlock, round 5b added the same kind of check for keepings: every unscored keeping and both gate items, from every placement, plus closure tests over every verb, the rat and dark falls (`npm run check:keepings`, 174,438 configurations). Both are mutation-tested against the bugs they were built for.
+- Round 6 found no softlocks, wrong state or crashes; all 11 findings were phrasings the parser missed (`climb rope`, `coil of rope`, `take lantern off the peg`, adjectives copied from the room text) and one manual-window layout bug.
+- Tests now: 876 unit, Playwright 167 passed / 31 skipped, terminal-only 80 / 18.
