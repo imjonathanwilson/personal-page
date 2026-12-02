@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { moveItem, setFuel } from '../index.ts'
+import { moveItem, setFlag, setFuel } from '../index.ts'
+import type { Direction } from '../index.ts'
+import { ROOM_SPECS } from '../worlds/lanternfall/data.ts'
+import { MESSAGES } from '../worlds/lanternfall/prose.ts'
 import { WALKTHROUGH_COMMANDS, afterWalkthrough, carry, newLanternfall, runCommands, teleport, textOf, withLitLantern } from './lanternfall-support.ts'
 
 const engine = newLanternfall()
@@ -77,6 +80,75 @@ describe('M5 round 5: a wall in the dark is not a misjudged step', () => {
       state = engine.step(state, state.location === 'wick_stair' ? 'd' : 'u').state
     }
     expect(state.deaths).toBeGreaterThan(0)
+  })
+})
+
+// The message each puzzle-gated exit prints while its puzzle is unsolved (mirrors BLOCKED_TEXT in the world builder).
+const BLOCKED_MESSAGE: Record<string, string> = {
+  p_mirror: MESSAGES.blockedMirror,
+  p_bells: MESSAGES.blockedBells,
+  p_ferry: MESSAGES.blockedFerry,
+  p_sluice: MESSAGES.blockedSluice,
+  p_homeward: MESSAGES.blockedHomeward,
+  p_rope: MESSAGES.blockedRope,
+}
+const ALL_DIRECTIONS: Direction[] = [
+  'north', 'south', 'east', 'west', 'northeast', 'northwest', 'southeast', 'southwest', 'up', 'down', 'in', 'out',
+]
+const PUZZLE_EXITS = ROOM_SPECS.flatMap((room) =>
+  room.exits.filter((exit) => exit.condition !== '').map((exit) => ({ room, exit })),
+)
+const TRIES = 60
+
+describe('M5 round 5: a wall in the dark, from a room a puzzle holds shut', () => {
+  it('finds the puzzle-gated exits in dark rooms to exercise', () => {
+    expect(PUZZLE_EXITS.length).toBeGreaterThanOrEqual(6)
+    for (const { room, exit } of PUZZLE_EXITS) {
+      expect(room.dark, `${room.id} ${exit.direction}`).toBe(true)
+      expect(BLOCKED_MESSAGE[exit.condition], exit.condition).toBeDefined()
+    }
+  })
+
+  for (const { room, exit } of PUZZLE_EXITS) {
+    it(`${room.id} ${exit.direction}: a shut ${exit.condition} exit takes no step, never falls, and says why`, () => {
+      const dark = teleport(engine.start(1).state, room.id)
+      expect(dark.lit).toEqual([])
+      const run = runCommands(engine, dark, Array.from({ length: TRIES }, () => exit.direction))
+      expect(run.state.deaths).toBe(0)
+      expect(run.state.location).toBe(room.id)
+      expect(textOf(run.output)).not.toContain('misjudge')
+      expect(textOf(run.output)).not.toContain('feel your way')
+      for (const result of run.results) {
+        expect(result.output.join('\n')).toContain(BLOCKED_MESSAGE[exit.condition])
+        expect(result.state.location).toBe(room.id)
+      }
+    })
+
+    it(`${room.id} ${exit.direction}: once ${exit.condition} is solved the same step in the dark can fall`, () => {
+      // Control: the exit is now a real step, so the protection above comes from the shut exit and not from the room.
+      const open = setFlag(teleport(engine.start(1).state, room.id), `puzzle:${exit.condition}`, true)
+      // Each attempt starts from the same position but carries the rolling seed forward.
+      let fell = false
+      let rng = open.rng
+      for (let attempt = 0; attempt < 300 && !fell; attempt += 1) {
+        const result = engine.step({ ...open, rng }, exit.direction)
+        rng = result.state.rng
+        fell = result.state.deaths > 0
+      }
+      expect(fell).toBe(true)
+    })
+  }
+
+  it('a direction with no exit prints the engine no-exit text from every dark room, and never falls', () => {
+    for (const room of ROOM_SPECS.filter((spec) => spec.dark)) {
+      const missing = ALL_DIRECTIONS.filter((direction) => !room.exits.some((exit) => exit.direction === direction))
+      expect(missing.length, room.id).toBeGreaterThan(0)
+      const dark = teleport(engine.start(1).state, room.id)
+      const run = runCommands(engine, dark, Array.from({ length: TRIES }, (_unused, index) => missing[index % missing.length]))
+      expect(run.state.deaths, room.id).toBe(0)
+      expect(run.state.location, room.id).toBe(room.id)
+      for (const result of run.results) expect(result.output.join('\n'), room.id).toContain("You can't go that way.")
+    }
   })
 })
 

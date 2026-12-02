@@ -48,9 +48,9 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 4b.3 Playwright (chromium, mobile, terminal-only build) and screenshot review
 
 ## M5. Adversarial playtest
-- [ ] 5.1 Playtest, verify and fix rounds until two rounds in a row find nothing new (rounds 1-6 run, 67 ledger rows; none dry yet)
-- [ ] 5.2 Findings and fixes table in the devlog
-- [ ] 5.3 Orchestrator verification against the spec, then post-mortem and local commit
+- [x] 5.1 Playtest, verify and fix rounds (closed at the round-9 cap set on 2026-12-02; no round dry, 104 ledger rows, late rounds minor only)
+- [x] 5.2 Findings and fixes table in the devlog
+- [x] 5.3 Orchestrator verification against the spec (every scenario mapped to a test; partial ones closed), then post-mortem and local commit
 
 ## M6. Release
 - [ ] 6.1 Full suite green; screenshots

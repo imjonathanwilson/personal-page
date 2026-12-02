@@ -370,6 +370,52 @@ test.describe('lanternfall', () => {
     expect((await readScore(page)).turns).toBe(turns)
   })
 
+  // localStorage keys of the game (see app/components/AdventureConsole/adventureStorage.ts)
+  const AUTOSAVE_KEY = 'lanternfall:v1:autosave'
+  const SAVE_KEY = 'lanternfall:v1:save'
+  const CORRUPT_AUTOSAVES = [
+    { label: 'not JSON', data: '{not json' },
+    { label: 'JSON of another shape', data: JSON.stringify({ saveVersion: 1, worldId: 'lanternfall', worldVersion: 1, state: { location: 'nowhere_at_all' } }) },
+  ]
+
+  for (const corrupt of CORRUPT_AUTOSAVES) {
+    test(`a corrupt autosave (${corrupt.label}) is reported and a playable new game starts`, async ({ page }) => {
+      await page.addInitScript(
+        ([key, data]) => window.localStorage.setItem(key, data),
+        [AUTOSAVE_KEY, corrupt.data],
+      )
+      await page.goto('/#play')
+      await expect(output(page)).toContainText('LANTERNFALL', { timeout: 15_000 })
+      await expect(output(page)).toContainText('Your autosave could not be read, so this is a new game.')
+      await expect(output(page)).not.toContainText('Welcome back.')
+
+      // the new game answers, starts from turn 0 at the start of the pass, and replaced the bad autosave
+      await send(page, 'look')
+      await expect(output(page)).toContainText('Windward Pass')
+      expect(await readScore(page)).toEqual({ score: 0, max: 150, turns: 1 })
+      const stored = await page.evaluate((key) => window.localStorage.getItem(key), AUTOSAVE_KEY)
+      expect(stored).not.toBe(corrupt.data)
+      expect(JSON.parse(stored!).worldId).toBe('lanternfall')
+    })
+  }
+
+  test('restoring a corrupt manual save prints why and keeps the current game', async ({ page }) => {
+    await openGame(page)
+    await send(page, 'look')
+    await send(page, 'w')
+    const before = await readScore(page)
+    await page.evaluate(([key, data]) => window.localStorage.setItem(key, data), [SAVE_KEY, '{not json'])
+
+    await send(page, 'restore')
+    await expect(output(page)).toContainText('That save cannot be restored: it is not valid JSON.')
+    await expect(output(page)).not.toContainText('Restored.')
+    // same turn count, and still in the Lodge: the lantern lies here and takes a turn to pick up
+    expect((await readScore(page)).turns).toBe(before.turns)
+    await send(page, 'take lantern')
+    await expect(output(page)).toContainText('Taken.')
+    expect((await readScore(page)).turns).toBe(before.turns + 1)
+  })
+
   test('restore with no saved game says so', async ({ page }) => {
     await openGame(page)
     await send(page, 'restore')

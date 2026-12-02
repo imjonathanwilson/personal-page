@@ -29,6 +29,29 @@ describe('lanternfall golden walkthrough', () => {
   })
 })
 
+describe('lanternfall light budget, played', () => {
+  it('the lantern never runs dry on the golden walkthrough and ends with at least a 25% margin, for seeds 1..5', () => {
+    for (let seed = 1; seed <= 5; seed += 1) {
+      let state = engine.start(seed).state
+      let litTurnsUsed = 0
+      let lowestFuel = state.fuel.lantern
+      for (const command of WALKTHROUGH_COMMANDS) {
+        const before = state.fuel.lantern
+        state = engine.step(state, command).state
+        // a refill at the vat raises the fuel; only the turns actually burned count as used
+        if (state.fuel.lantern < before) litTurnsUsed += before - state.fuel.lantern
+        lowestFuel = Math.min(lowestFuel, state.fuel.lantern)
+        expect(state.fuel.lantern, `seed ${seed} after "${command}"`).toBeGreaterThan(0)
+      }
+      expect(state.ended, `seed ${seed}`).toBe('won')
+      expect(litTurnsUsed, `seed ${seed} lit turns`).toBeGreaterThan(0)
+      expect(lowestFuel, `seed ${seed} lowest fuel`).toBeGreaterThan(0)
+      expect(state.fuel.lantern, `seed ${seed} final fuel`).toBeGreaterThanOrEqual(0.25 * litTurnsUsed)
+      expect(state.fuel.lantern, `seed ${seed} final fuel vs commands`).toBeGreaterThanOrEqual(0.25 * WALKTHROUGH_COMMANDS.length)
+    }
+  })
+})
+
 describe('lanternfall purity sweep', () => {
   const EVERY_VERB = [
     'look', 'n', 's', 'e', 'w', 'u', 'd', 'ne', 'nw', 'se', 'sw', 'in', 'out', 'take all', 'drop all', 'take lantern',

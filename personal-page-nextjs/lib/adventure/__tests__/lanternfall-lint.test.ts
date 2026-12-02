@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createEngine, moveItem } from '../index.ts'
 import type { ExitDef, RoomId } from '../index.ts'
 import { lanternfallWorld } from '../worlds/lanternfall/index.ts'
-import { ITEM_SPECS, MAX_SCORE, ROOM_SPECS, SCORE_EVENTS, START } from '../worlds/lanternfall/data.ts'
+import { ITEM_SPECS, MAX_SCORE, PUZZLE_IDS, ROOM_SPECS, SCORE_EVENTS, START } from '../worlds/lanternfall/data.ts'
 import { ENDING, ITEM_TEXT, MESSAGES, ROOM_TEXT, ROOM_VARIANTS } from '../worlds/lanternfall/prose.ts'
 import { WALKTHROUGH_COMMANDS, textOf, teleport, withLitLantern } from './lanternfall-support.ts'
 
@@ -317,5 +317,84 @@ describe('lanternfall fuel', () => {
     expect(world.items.tallow_candle.light?.fuel).toBe(40)
     expect(world.items.tallow_candle.light?.warnAt).toEqual([10])
     expect(moveItem(engine.start(1).state, 'lantern', 'inventory').items.lantern).toBe('inventory')
+  })
+})
+
+describe('lanternfall source ids resolve to the world', () => {
+  // The hooks and the builder name rooms, items, puzzles, events and flags as plain strings. TypeScript cannot check
+  // those, so the source text is read here and every id-shaped string must name something the world defines.
+  function sourceOf(fileName: string): string {
+    return readFileSync(new URL(`../worlds/lanternfall/${fileName}`, import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/\s\/\/.*$/gm, '')
+  }
+  const source = `${sourceOf('hooks.ts')}\n${sourceOf('index.ts')}`
+
+  const puzzleIds = new Set<string>(PUZZLE_IDS)
+  const eventIds = new Set(SCORE_EVENTS.map((event) => event.id))
+  const roomIdSet = new Set(roomIds)
+  const itemIdSet = new Set(itemIds)
+  // Strings that are not world ids: item locations other than rooms, the world id, engine verbs and typeof tags.
+  const NOT_IDS = new Set([
+    'nowhere', 'inventory', 'lanternfall', 'string', 'exits', 'go', 'examine', 'light', 'drop', 'search', 'turn', 'put',
+    'melt', 'knock', 'ring', 'tie', 'kindle', 'move', 'pull', 'give', 'say', 'homeward',
+    'north', 'south', 'east', 'west', 'northeast', 'northwest', 'southeast', 'southwest', 'up', 'down', 'in', 'out',
+  ])
+  const quoted = [...source.matchAll(/'([a-z][a-z0-9_]*(?::[a-z0-9_]+)?)'/g)].map((match) => match[1])
+  const flagKeys = (call: 'getFlag' | 'setFlag') =>
+    [...source.matchAll(new RegExp(`${call}\\(\\s*[\\w.]+,\\s*'([^']+)'`, 'g'))].map((match) => match[1])
+
+  it('reads enough of the source to mean something', () => {
+    expect(new Set(quoted).size).toBeGreaterThan(60)
+    expect(quoted.filter((token) => roomIdSet.has(token)).length).toBeGreaterThan(20)
+    expect(quoted.filter((token) => itemIdSet.has(token)).length).toBeGreaterThan(20)
+    expect(quoted.filter((token) => token.startsWith('puzzle:')).length).toBeGreaterThanOrEqual(8)
+    expect(flagKeys('getFlag').length).toBeGreaterThan(5)
+    expect(flagKeys('setFlag').length).toBeGreaterThan(5)
+  })
+
+  it('every quoted id is a room, item, puzzle flag, score event, known flag or known non-id word', () => {
+    const writtenFlags = new Set(flagKeys('setFlag'))
+    const unknown: string[] = []
+    for (const token of new Set(quoted)) {
+      if (token.startsWith('puzzle:')) {
+        if (!puzzleIds.has(token.slice('puzzle:'.length))) unknown.push(`${token} (puzzle flag)`)
+      } else if (/^p_/.test(token)) {
+        if (!puzzleIds.has(token)) unknown.push(`${token} (puzzle id)`)
+      } else if (/^e_/.test(token)) {
+        if (!eventIds.has(token)) unknown.push(`${token} (score event)`)
+      } else if (token.includes(':')) {
+        if (!writtenFlags.has(token)) unknown.push(`${token} (flag never set)`)
+      } else if (!roomIdSet.has(token) && !itemIdSet.has(token) && !NOT_IDS.has(token) && !writtenFlags.has(token)) {
+        unknown.push(`${token} (no such room, item or flag)`)
+      }
+    }
+    expect(unknown).toEqual([])
+  })
+
+  it('item ids read from state.items[...] and state.fuel[...] by name exist', () => {
+    const named = [...source.matchAll(/\.(?:items|fuel)\.([a-z][a-z0-9_]*)/g)].map((match) => match[1])
+    expect(named.length).toBeGreaterThan(20)
+    expect(named.filter((name) => !itemIdSet.has(name))).toEqual([])
+  })
+
+  it('every flag the source reads is written somewhere, and puzzle ids passed to solved() exist', () => {
+    const written = new Set(flagKeys('setFlag'))
+    expect(flagKeys('getFlag').filter((key) => !written.has(key) && !key.startsWith('puzzle:'))).toEqual([])
+    const solvedIds = [...source.matchAll(/solved\(\s*[\w.]+,\s*'([^']+)'/g)].map((match) => match[1])
+    expect(solvedIds.length).toBeGreaterThan(10)
+    expect(solvedIds.filter((id) => !puzzleIds.has(id))).toEqual([])
+  })
+
+  it('every exit condition and BLOCKED_TEXT key names a puzzle', () => {
+    const conditions = ROOM_SPECS.flatMap((room) => room.exits.map((exit) => exit.condition)).filter((id) => id !== '')
+    expect(conditions.filter((id) => !puzzleIds.has(id))).toEqual([])
+    const blockedBlock = /const BLOCKED_TEXT[^{]*\{([\s\S]*?)\n\}/.exec(source)?.[1] ?? ''
+    const blockedKeys = [...blockedBlock.matchAll(/^\s*(\w+):/gm)].map((match) => match[1])
+    expect(blockedKeys.length).toBeGreaterThan(0)
+    expect(blockedKeys.filter((id) => !puzzleIds.has(id))).toEqual([])
+    // every gated exit has its own blocked message rather than the generic one
+    expect(conditions.filter((id) => !blockedKeys.includes(id))).toEqual([])
   })
 })

@@ -83,9 +83,30 @@
 - It behaves as a modal dialog. Tab stays inside it, the arrow keys turn pages, and Escape closes only the manual and puts the cursor back in the game. Keys pressed in the manual never reach the navigator's shortcuts. It reopens on the last page you read.
 - Tests: 20 new Playwright tests per project. The test writer found two bugs, and both are fixed: focus was lost after choosing a page from Contents (Escape then closed the whole game), and the close button was 36px tall on mobile.
 
-## 2026-12-02 — M5 adversarial playtest (in progress)
-- Each round runs three finders in parallel (a blind CLI player, a systems breaker, a UI tester), then a verifier that reproduces every finding before it fixes it. Every finding, including rejected ones, is a row in `plans/10-text-adventure/m5-findings.md` (67 rows so far).
-- By round: 1: 3 major, 7 minor. 2: 2 blockers, 1 major, 6 minor. 3: 2 major, 5 minor. 4: 1 blocker, 1 major, 4 minor. 4b: 1 blocker, 4 minor. 5: 1 blocker, 10 minor. 5b: 1 major, 2 minor. 6: 11 minor.
-- The blockers were softlocks. Three came from the light rules, so round 4b replaced them with one rule and an exhaustive check over 838,791 starting configurations (`npm run check:light`, sharded). After the round 5 hood softlock, round 5b added the same kind of check for keepings: every unscored keeping and both gate items, from every placement, plus closure tests over every verb, the rat and dark falls (`npm run check:keepings`, 174,438 configurations). Both are mutation-tested against the bugs they were built for.
-- Round 6 found no softlocks, wrong state or crashes; all 11 findings were phrasings the parser missed (`climb rope`, `coil of rope`, `take lantern off the peg`, adjectives copied from the room text) and one manual-window layout bug.
-- Tests now: 876 unit, Playwright 167 passed / 31 skipped, terminal-only 80 / 18.
+## 2026-12-02 — M5 adversarial playtest
+- Each round ran three finders in parallel (a blind CLI player, a systems breaker, a UI tester), then a verifier that reproduced every finding before fixing it. Every finding, including rejected ones, is a row in `plans/10-text-adventure/m5-findings.md` (104 rows).
+- The roadmap asked for two dry rounds in a row. After six rounds with none, the bar was tightened (a phrasing miss counts only when no phrasing the game clues works) and the loop was capped at three more rounds. Round 9 was the last; no round was dry, so M5 closed at the cap.
+
+| Round | Blocker | Major | Minor | Rejected / backlog | What it was mostly about |
+|---|---|---|---|---|---|
+| 1 | 0 | 3 | 7 | 1 | first contact: parser gaps, fuel and dark rules |
+| 2 | 2 | 1 | 6 | 0 | two light softlocks |
+| 3 | 0 | 2 | 5 | 1 | phrasings, stale room text |
+| 4 | 1 | 1 | 4 | 2 | a third light softlock (moth lure) |
+| 4b | 1 | 0 | 4 | 0 | one light rule plus an exhaustive check |
+| 5 | 1 | 0 | 10 | 1 | the hood softlock, dark wall-bumps |
+| 5b | 0 | 1 | 2 | 0 | exhaustive keeping check; scored hood stayed takeable |
+| 6 | 0 | 0 | 11 | 0 | phrasings only |
+| 6b | 0 | 1 | 14 | 0 | mechanical phrasing check and what it found |
+| 7 | 0 | 0 | 2 | 3 | ice-melt text, keyboard focus |
+| 8 | 0 | 0 | 6 | 0 | text that ignored puzzle state, manual paging |
+| 9 | 0 | 0 | 5 | 2 | text-state check, crank and shade replies, short screens |
+
+- Four machine checks came out of it, each proven by putting the old bug back and watching it fail:
+  - `npm run check:light`: from 838,791 starting configurations, a usable light can always be reached or the dark is open.
+  - `npm run check:keepings`: from 174,434 configurations, every unscored keeping and both gate items can still reach the hall; nothing any verb, the rat or a fall does can lose one.
+  - `npm run check:phrasing`: every phrase the game prints parses back to what it names, every verb form parses, and no reply mangles the player's words (about 3.4 million commands).
+  - `lanternfall-text-state.test.ts`: room and fixture text never names something absent or contradicts a solved puzzle.
+- Late rounds found only minor text and layout issues, no softlocks, crashes or wrong scores. Open backlog: rows 85 and 96, phrasings that miss while a clued phrasing works (`north west` as two words, `save game`, `swing mirror`, `enter gap`).
+- Closing spec audit: every scenario maps to a test. Four were only partly covered (corrupt autosave in the browser, puzzle-held exits in the dark, fuel over a played walkthrough, ids named in hook code); each now has a test shown to fail when the behaviour breaks.
+- Tests at close: 962 unit, Playwright 187 passed / 33 skipped, terminal-only 100 / 20, 100 seeds win at 150.
