@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { useIsMobile } from "../../FsnScene/useIsMobile";
+import { MOBILE_QUERY, useIsMobile } from "../../FsnScene/useIsMobile";
 import { readManualPage, writeManualPage } from "../adventureStorage";
 import { MANUAL_PAGES } from "./manualPages";
 import type { ManualBlock } from "./manualPages";
@@ -236,12 +236,14 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
     return () => dialog.removeEventListener("keydown", onKeyDown);
   }, [onClose, showContents, lastIndex]);
 
-  // Keep a dragged window on screen after a resize or when it unrolls.
+  // Keep a dragged window on screen after a resize or when it unrolls. The phone layout fills the screen and
+  // ignores the saved position, so measuring it then would clamp the position to the corner for good.
   useLayoutEffect(() => {
-    if (!position) return;
+    if (!position || isMobile) return;
     const clampIntoViewport = () => {
       const dialog = dialogRef.current;
-      if (!dialog) return;
+      // The resize event can land before React learns the layout became the phone one.
+      if (!dialog || window.matchMedia(MOBILE_QUERY).matches) return;
       const rect = dialog.getBoundingClientRect();
       const left = Math.max(
         0,
@@ -257,7 +259,7 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
     clampIntoViewport();
     window.addEventListener("resize", clampIntoViewport);
     return () => window.removeEventListener("resize", clampIntoViewport);
-  }, [position, shaded]);
+  }, [position, shaded, isMobile]);
 
   const onTitlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (isMobile || event.button !== 0) return;

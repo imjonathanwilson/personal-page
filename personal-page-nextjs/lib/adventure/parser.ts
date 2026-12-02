@@ -1,5 +1,5 @@
-import { bareName, hasLight, itemsAt, itemsInScope } from './state.ts'
-import type { Direction, GameState, ItemId, ParseResult, ParsedCommand, PendingPrompt, WorldDef } from './types.ts'
+import { bareName, hasLight, inventoryReach, itemsAt, itemsInScope } from './state.ts'
+import type { Direction, GameState, ItemDef, ItemId, ParseResult, ParsedCommand, PendingPrompt, WorldDef } from './types.ts'
 
 const DIRECTION_WORDS: Record<string, Direction> = Object.assign(Object.create(null), {
   n: 'north', north: 'north',
@@ -30,6 +30,14 @@ const PHRASES: Array<{ words: string[]; verb: string }> = [
   { words: ['top', 'up'], verb: 'fill' },
   { words: ['fill', 'up'], verb: 'fill' },
   { words: ['set', 'down'], verb: 'drop' },
+  { words: ['light', 'up'], verb: 'light' },
+]
+
+/** "turn lantern on", "switch it off", "blow the lantern out": the particle comes after the object. */
+const TRAILING_PARTICLES: Array<{ firsts: string[]; last: string; verb: string }> = [
+  { firsts: ['turn', 'switch'], last: 'on', verb: 'light' },
+  { firsts: ['turn', 'switch'], last: 'off', verb: 'extinguish' },
+  { firsts: ['put', 'blow', 'snuff', 'douse', 'extinguish'], last: 'out', verb: 'extinguish' },
 ]
 
 const VERB_SYNONYMS: Record<string, string> = Object.assign(Object.create(null), {
@@ -78,6 +86,10 @@ const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null),
   using: 'with', everything: 'all', into: 'in', inside: 'in', onto: 'on', around: 'to', through: 'to',
   beneath: 'under', behind: 'under',
 })
+/** Words the parser skips: articles, and "of" so that "coil of rope" and "take it out of the box" read plainly. */
+const FILLER_WORDS = ['the', 'a', 'an', 'of']
+/** Words that end a printed noun phrase when reading adjectives back out of the room and item text. */
+const PHRASE_BREAKS = ['the', 'a', 'an', 'some', '|']
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
 const CLAUSE_WORDS = ['and', 'then']
 const TURN_LINKS = ['to', 'toward', 'towards']
@@ -91,7 +103,7 @@ function tokenize(input: string): string[] {
     .replace(/['\u2019]/g, '')
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
-    .filter((token) => token.length > 0 && token !== 'the' && token !== 'a' && token !== 'an')
+    .filter((token) => token.length > 0 && !FILLER_WORDS.includes(token))
     .map((token) => TOKEN_ALIASES[token] ?? token)
 }
 
@@ -152,6 +164,41 @@ function failedNoun(
   return { ok: false, message: `You can't see any ${shown} here.` }
 }
 
+/**
+ * The words printed just before an item's noun in its own text ("a small brass key", "the tall ivory candle"),
+ * so the phrase the game prints can be typed back even when the world lists no such adjective. A lit light is "lit".
+ */
+function printedModifiers(item: ItemDef, state: GameState): Set<string> {
+  const description = typeof item.description === 'function' ? item.description(state) : item.description
+  const modifiers = new Set<string>()
+  if (item.light && state.lit.includes(item.id)) {
+    modifiers.add('lit')
+    modifiers.add('burning')
+  }
+  for (const text of [item.name, description, item.initialText ?? '', item.roomText ?? '']) {
+    const words = text
+      .toLowerCase()
+      .replace(/['\u2019]/g, '')
+      .replace(/[.,;:!?()\n]/g, ' | ')
+      .replace(/[^a-z0-9|\s]/g, ' ')
+      .split(/\s+/)
+      .filter((word) => word.length > 0)
+    words.forEach((word, index) => {
+      if (!item.nouns.includes(word)) return
+      for (let back = index - 1; back >= 0 && index - back <= 4 && !PHRASE_BREAKS.includes(words[back]); back -= 1) {
+        modifiers.add(words[back])
+      }
+      // "a crown of white metal", "a link of gold": what it is made of describes it too.
+      if (words[index + 1] === 'of') {
+        for (let ahead = index + 2; ahead <= index + 3 && ahead < words.length && !PHRASE_BREAKS.includes(words[ahead]); ahead += 1) {
+          modifiers.add(words[ahead])
+        }
+      }
+    })
+  }
+  return modifiers
+}
+
 function resolveNoun(
   phrase: string[], state: GameState, world: WorldDef, scope: ItemId[], verb: string, tokens: string[], raw: string,
 ): NounResult {
@@ -175,6 +222,23 @@ function resolveNoun(
     candidates = scope.filter((itemId) => {
       const item = world.items[itemId]
       return item.adjectives?.includes(head) && modifiers.every((word) => item.adjectives?.includes(word) || item.nouns.includes(word))
+    })
+  }
+  if (candidates.length === 0 && head === 'one' && modifiers.length > 0) {
+    // "the middle one": the noun is left out, so the adjectives alone say which.
+    candidates = scope.filter((itemId) => {
+      const item = world.items[itemId]
+      return modifiers.every((word) => item.adjectives?.includes(word) || item.nouns.includes(word))
+    })
+  }
+  if (candidates.length === 0 && modifiers.length > 0) {
+    // "small brass key": adjectives copied from the text the game printed.
+    const wanted = stem === null ? [head] : [head, stem]
+    candidates = scope.filter((itemId) => {
+      const item = world.items[itemId]
+      if (!wanted.some((noun) => item.nouns.includes(noun))) return false
+      const printed = printedModifiers(item, state)
+      return modifiers.every((word) => item.adjectives?.includes(word) || item.nouns.includes(word) || printed.has(word))
     })
   }
   if (candidates.length === 0) return failedNoun(phrase, verb, tokens, raw, state, world, scope)
@@ -210,6 +274,9 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     tokens = ['put', ...tokens.slice(1)]
   }
 
+  const particle = TRAILING_PARTICLES.find((entry) => tokens.length > 2 && entry.firsts.includes(tokens[0]) && tokens[tokens.length - 1] === entry.last)
+  if (particle) tokens = [particle.verb, ...tokens.slice(1, -1)]
+
   // Bare direction, or "go <dir>".
   if (tokens.length === 1 && DIRECTION_WORDS[tokens[0]]) {
     return { ok: true, command: { verb: 'go', direction: DIRECTION_WORDS[tokens[0]], raw } }
@@ -237,6 +304,11 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
 
   // "descend" and "ascend" are "go down" and "go up".
   if ((verb === 'descend' || verb === 'ascend') && rest.length === 0) {
+    return { ok: true, command: { verb: 'go', direction: verb === 'descend' ? 'down' : 'up', raw } }
+  }
+
+  // "descend the rope" and "ascend into the shaft": the verb says the way.
+  if ((verb === 'descend' || verb === 'ascend') && rest.length > 0) {
     return { ok: true, command: { verb: 'go', direction: verb === 'descend' ? 'down' : 'up', raw } }
   }
 
@@ -340,6 +412,11 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     }
   }
 
+  // "take lantern off the peg" and "take crank out of the cabinet" are "take lantern from peg".
+  if ((verb === 'take' || verb === 'move') && rest.length > 2) {
+    rest = rest.map((token, index) => (index > 0 && index < rest.length - 1 && (token === 'off' || token === 'out') ? 'from' : token))
+  }
+
   // Split "<direct> <preposition> <indirect>".
   const splitAt = rest.findIndex((token) => PREPOSITIONS.includes(token as Preposition))
   let directPhrase = rest
@@ -365,21 +442,41 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     if (verb === 'take' || verb === 'drop') command.all = true
     else return { ok: false, message: `You can't ${verb} everything at once.` }
   } else {
-    const direct = resolveNoun(directPhrase, state, world, scope, verb, tokens, raw)
+    // Dropping, throwing, putting and giving are about what is carried: "drop glass" is the glass in hand.
+    const carried = ['drop', 'throw', 'put', 'give'].includes(verb) ? inventoryReach(state, world) : []
+    const inHand = carried.length > 0 ? resolveNoun(directPhrase, state, world, carried, verb, tokens, raw) : null
+    const direct = inHand?.ok ? inHand : resolveNoun(directPhrase, state, world, scope, verb, tokens, raw)
+    if (!direct.ok && !direct.candidates && verb === 'climb' && direct.message !== SIMPLE_ONLY && indirectPhrase.length === 0) {
+      // "climb rope" or "climb the shaft" where the rope and the shaft are only scenery: the way is up or down.
+      const ways = (['up', 'down'] as const).filter((way) => world.rooms[state.location].exits[way] !== undefined)
+      if (ways.length === 1) return { ok: true, command: { verb: 'go', direction: ways[0], raw } }
+      if (ways.length === 2) return { ok: false, message: 'Do you want to climb up or down? Say which: climb up, or climb down.' }
+    }
     if (!direct.ok) {
       if (!direct.candidates) return direct
       return asking(direct.message, tokens.slice(0, restStart), tokens.slice(restStart + directPhrase.length), direct.candidates)
     }
     command.direct = direct.id
   }
+  const fromPhrase = command.preposition === 'from'
   if (indirectPhrase.length > 0) {
     const indirect = resolveNoun(indirectPhrase, state, world, scope, verb, tokens, raw)
-    if (!indirect.ok) {
+    const takingFrom = fromPhrase && (verb === 'take' || verb === 'move')
+    if (indirect.ok) {
+      command.indirect = indirect.id
+    } else if (takingFrom && !indirect.candidates) {
+      // "take lantern from peg": the peg is only where the thing lies, so the thing is simply taken.
+      delete command.preposition
+    } else {
       if (!indirect.candidates) return indirect
       const end = restStart + splitAt + 1 + indirectPhrase.length
       return asking(indirect.message, tokens.slice(0, restStart + splitAt + 1), tokens.slice(end), indirect.candidates)
     }
-    command.indirect = indirect.id
+  }
+
+  // "remove the crank from the cabinet" is "take": lifting something out is taking it, unless it is fixed in place.
+  if (verb === 'move' && fromPhrase && command.direct !== undefined && world.items[command.direct].portable) {
+    command.verb = 'take'
   }
 
   // "use key on cabinet" unlocks; "use crank on winch" puts the one into the other.

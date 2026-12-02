@@ -3,6 +3,7 @@ import {
   awardEvent, carriesLitLight, getFlag, handled, isLit, moveItem, pass, setFlag, setFuel,
 } from '../../helpers.ts'
 import { bareName, capitalize } from '../../state.ts'
+import { runVerb } from '../../verbs.ts'
 import type { GameState, Hook, HookContext, HookResult, ItemId, RoomId, WorldDef } from '../../types.ts'
 import { ROOM_SPECS, TREASURE_ROOM } from './data.ts'
 import { MESSAGES, RAT_ESCAPES, ROOM_VARIANTS } from './prose.ts'
@@ -87,6 +88,7 @@ export function roomDescription(roomId: RoomId, base: string, state: GameState, 
     case 'grinders_shop': return state.items.amber_pane === 'nowhere' ? variants.covered : variants.bare
     case 'wreck_hall': return state.items.last_link === 'nowhere' ? variants.glint : variants.searched
     case 'cenotaph': return solved(state, 'p_shade') ? variants.kept : variants.waiting
+    case 'far_shore': return solved(state, 'p_homeward') ? variants.open : variants.shut
     default: return base
   }
 }
@@ -100,6 +102,8 @@ export function itemDescription(itemId: ItemId, base: string): string | ((state:
     case 'dust_sheet': return (state) => (state.items.amber_pane === 'nowhere' ? base : MESSAGES.sheetAside)
     case 'winch': return (state) => (solved(state, 'p_ferry') ? `${base} ${MESSAGES.winchFitted}` : base)
     case 'shade': return (state) => (solved(state, 'p_shade') ? MESSAGES.shadeSatisfied : base)
+    case 'wheel': return (state) => (solved(state, 'p_sluice') ? MESSAGES.wheelSpent : base)
+    case 'ring_door': return (state) => (solved(state, 'p_homeward') ? MESSAGES.ringDoorStands : base)
     case 'shrine_lamp': return (state) => (solved(state, 'p_shade') ? MESSAGES.shrineBurning : base)
     default: return base
   }
@@ -248,7 +252,10 @@ const tieHandler: Handler = ({ state, command }) => {
 const giveHandler: Handler = ({ state, command }) => {
   if (command.indirect !== 'shade') return null
   const gift = command.direct
-  if (gift === 'tallow_candle' || gift === 'founder_candle') return handled(state, [MESSAGES.shadeDeclinesCandle])
+  if (gift === 'tallow_candle' || gift === 'founder_candle') {
+    const flame = isLit(state, gift)
+    return handled(state, [flame ? MESSAGES.shadeDeclinesCandle : MESSAGES.shadeDeclinesColdCandle])
+  }
   if (gift !== 'lantern') {
     return gift !== undefined && state.items[gift] === 'inventory' ? handled(state, [MESSAGES.shadeDeclinesOther]) : null
   }
@@ -261,6 +268,11 @@ const giveHandler: Handler = ({ state, command }) => {
 }
 
 const kindleHandler: Handler = ({ state, world, command }) => {
+  // "ignite lantern" and "kindle the candle" light a light of your own, as "light" does.
+  if (command.direct !== undefined && world.items[command.direct].light) {
+    const lit = runVerb(state, world, { ...command, verb: 'light' })
+    return handled(lit.state, lit.output)
+  }
   if (command.direct !== undefined && command.direct !== 'great_lamp') return null
   if (state.location !== 'lamp_hall') return handled(state, [MESSAGES.kindleNothing])
   const missing = treasureIds(world).length - keepingsHome(state, world)

@@ -502,6 +502,32 @@ test.describe('lanternfall', () => {
     }
   })
 
+  test('a dragged manual keeps its place after a trip through the phone layout', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'drags the desktop window')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openGame(page)
+    await page.getByTestId('adventure-manual-button').click()
+    const manualWindow = page.getByTestId('manual-window')
+    await expect(manualWindow).toBeVisible()
+    const title = (await page.getByTestId('manual-title').boundingBox())!
+    await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(title.x + title.width / 2 + 250, title.y + title.height / 2 + 100, { steps: 5 })
+    await page.mouse.up()
+    const dragged = (await manualWindow.boundingBox())!
+    expect(dragged.x).toBeGreaterThan(10)
+    // The phone layout fills the screen; coming back must not leave the window pinned to the corner.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(async () => (await manualWindow.boundingBox())!.width).toBeGreaterThanOrEqual(389)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect.poll(async () => (await manualWindow.boundingBox())!.width).toBeLessThan(1000)
+    // CSS leaves the phone layout a frame before React does, so wait for the saved position to come back.
+    await expect.poll(async () => {
+      const restored = (await manualWindow.boundingBox())!
+      return Math.max(Math.abs(restored.x - dragged.x), Math.abs(restored.y - dragged.y))
+    }).toBeLessThanOrEqual(1)
+  })
+
   test('the fsn tree still lists the game as a project file', async () => {
     test.skip(TERMINAL_ONLY, 'tree data is build independent; checked once')
     const node = findNode(GAME_PATH)

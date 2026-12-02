@@ -250,6 +250,12 @@ export const ROOM_VARIANTS: {
     shut: 'Three bells hang from the roof of this round vault, a great one, a middle one and a small one, each on its own chain. A faint hum lingers around them. Arches lead west to the stair and north to a gallery, and a sealed hatch shows as a seam in the ceiling above.',
     open: 'Three bells hang from the roof of this round vault, a great one, a middle one and a small one, each on its own chain, still swaying. Arches lead west to the stair and north to a gallery, and in the ceiling a hatch stands open on a small dark space above.',
   },
+  far_shore: {
+    shut:
+      'A wet stone landing runs up to a tall round door ringed in iron, set in the rock to the east, with words cut into the stone beside it. The ferry chain lies north, and a low path leads south into the dark.',
+    open:
+      'A wet stone landing runs up to a tall round door ringed in iron, set in the rock to the east and standing open on a soft, warm light, with words cut into the stone beside it. The ferry chain lies north, and a low path leads south into the dark.',
+  },
   north_landing: {
     high: 'A stone stage juts onto the black Mere, with the water lapping close. A chain runs south over it into the dark, beside a winch with no handle and a signboard. Steps go down into the water. A door opens east, a shingle path leads west, and the cellars lie north.',
     fitted:
@@ -508,7 +514,7 @@ export const ITEM_TEXT: Record<
   },
   last_link: {
     nouns: ['link'],
-    adjectives: ['last', 'gold'],
+    adjectives: ['last', 'gold', 'golden'],
     description: 'A single link of gold, thick as a thumb, worn smooth along the inside where the next link once pulled. It is warmer than it should be.',
     initialText: 'In the glass lies a single link of gold.',
   },
@@ -584,6 +590,11 @@ export const MESSAGES = {
     'The shade looks at the flame, then at you, and her cupped hands open. She takes the lantern, lights the shrine lamp with it, and gives it back still burning. In your palm lies a gold signet.',
   shadeUnlit: 'She looks at the cold wick, then at you, kindly.',
   shadeDeclinesCandle: 'She looks at the candle and shakes her head, gently. That flame is not the one she is waiting for.',
+  shadeDeclinesColdCandle: 'She looks at the candle and shakes her head, gently. It is a lit lantern she is waiting for.',
+  ringDoorStands:
+    'A tall round door of black stone, bound with a band of iron, standing open on a soft, warm light. The words are still cut into the stone beside it.',
+  wheelSpent:
+    'An iron wheel as tall as a door, its spokes thick as wrists, its rim bright from long use. It is stiff in its sockets now: the Mere has dropped as far as it will.',
   shardsSearched:
     'You sift the glass with care, and near the bottom of the drift your fingers close on something heavy and warm. It is a single link of gold.',
   kindleMissing: 'The Lamp stirs and then settles. Keepings still missing from the hall: {count}. It will wait.',
