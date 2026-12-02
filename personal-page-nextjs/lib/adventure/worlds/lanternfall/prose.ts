@@ -619,6 +619,8 @@ export const MESSAGES = {
   shadeSatisfied: 'A woman made of lamplight and patience, with a wickmaster\'s apron and her hands cupped around nothing. Her shrine lamp burns behind her, and she looks content.',
   shadeDone: 'She smiles and shakes her head. She has given what she had to give.',
   kindleNothing: 'There is nothing here to kindle.',
+  lightShrineHint: 'The shrine lamp is hers to light, high in its bracket. The woman stands with her hands cupped, waiting for a flame to be handed to her.',
+  lightShrineDone: 'The shrine lamp is already burning.',
   lightLampHint: 'The Great Lamp is not lit like a candle. It must be kindled, and only once its keepings are home.',
 } as const
 

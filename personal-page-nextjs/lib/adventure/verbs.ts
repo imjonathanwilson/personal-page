@@ -85,6 +85,13 @@ function lookVerb(state: GameState, world: WorldDef): VerbResult {
 
 function goVerb(state: GameState, world: WorldDef, command: ParsedCommand): VerbResult {
   const direction = command.direction as Direction
+  // A direction with no way through takes no step, so nothing can go wrong in the dark.
+  const exit = world.rooms[state.location].exits[direction]
+  if (exit === undefined) return done(state, ["You can't go that way."])
+  const target = typeof exit === 'string' ? exit : exit.to
+  if (typeof exit !== 'string' && exit.when && !exit.when(state)) {
+    return done(state, [exit.blocked ?? "You can't go that way."])
+  }
   let current = state
   if (!hasLight(current, world)) {
     const roll = random(current, 4)
@@ -102,12 +109,6 @@ function goVerb(state: GameState, world: WorldDef, command: ParsedCommand): Verb
         [fall, '*** You have died ***'],
       )
     }
-  }
-  const exit = world.rooms[current.location].exits[direction]
-  if (exit === undefined) return done(current, ["You can't go that way."])
-  const target = typeof exit === 'string' ? exit : exit.to
-  if (typeof exit !== 'string' && exit.when && !exit.when(current)) {
-    return done(current, [exit.blocked ?? "You can't go that way."])
   }
   const visited = current.visited.includes(target) ? current.visited : [...current.visited, target]
   const firstVisit = visited.length !== current.visited.length
@@ -206,10 +207,19 @@ function openVerb(state: GameState, world: WorldDef, command: ParsedCommand): Ve
   const current = { ...state, lastItem: itemId }
   if (!item.container?.openable) return done(current, ["That isn't something you can open."])
   if (isOpen(state, world, itemId)) return done(current, ["It's already open."])
-  if (isLocked(state, world, itemId)) return done(current, ["It's locked."])
-  const opened = withContainer(current, world, itemId, { open: true })
+  let unlockLines: string[] = []
+  let ready = current
+  if (isLocked(state, world, itemId)) {
+    // "open cabinet with key" unlocks and opens in one go when the key is the right one.
+    if (command.indirect === undefined) return done(current, ["It's locked."])
+    const unlocked = lockVerb(state, world, command, false)
+    if (isLocked(unlocked.state, world, itemId)) return unlocked
+    unlockLines = unlocked.output
+    ready = { ...unlocked.state, lastItem: itemId }
+  }
+  const opened = withContainer(ready, world, itemId, { open: true })
   const contents = itemsAt(opened, world, `in:${itemId}`)
-  const lines = [`You open the ${bareName(item)}.`]
+  const lines = [...unlockLines, `You open the ${bareName(item)}.`]
   if (contents.length > 0) lines.push(`Inside you find ${contents.map((id) => itemName(world, id)).join(', ')}.`)
   return done(opened, lines)
 }

@@ -141,7 +141,9 @@ describe('fatal fall with respawn', () => {
     let state = engine.start(1).state
     let deaths = 0
     for (let attempt = 0; attempt < 400 && deaths < 2; attempt += 1) {
-      state = play(engine, state, state.location === 'shed' ? ['w', 'n', 'd'] : ['e']).state
+      // Only real steps in the dark can fall: east into the grotto, west back to the gallery, and again.
+      const route: Record<string, string[]> = { shed: ['w', 'n', 'd'], grotto: ['w'] }
+      state = play(engine, state, route[state.location] ?? ['e']).state
       deaths = state.deaths
       expect(state.ended).toBeNull()
     }

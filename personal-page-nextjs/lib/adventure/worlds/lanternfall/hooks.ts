@@ -17,6 +17,7 @@ const BELL_LINES: Record<string, string> = {
   bell_small: MESSAGES.bellSmall,
 }
 const MIRROR_FACINGS = ['south', 'west', 'north', 'east']
+const HOOD_ROOM: RoomId = 'hollow'
 const MOTH_ROOMS: RoomId[] = ['moth_choir', 'silk_ledge', 'hollow']
 const RAT_DOMAIN: RoomId[] = ['dipping_hall', 'mould_room', 'drying_loft', 'rat_run', 'tallow_cellars']
 const RAT_NEST: RoomId = 'rat_nest'
@@ -271,6 +272,7 @@ const kindleHandler: Handler = ({ state, world, command }) => {
 const lightHandler: Handler = ({ state, command }) => {
   if (command.direct === 'great_lamp') return handled(state, [MESSAGES.lightLampHint])
   if (command.direct === 'founder_candle') return handled(state, [MESSAGES.founderNoFlame])
+  if (command.direct === 'shrine_lamp') return handled(state, [solved(state, 'p_shade') ? MESSAGES.lightShrineDone : MESSAGES.lightShrineHint])
   return null
 }
 
@@ -280,9 +282,10 @@ function isKeepingHome(state: GameState, itemId: ItemId): boolean {
 }
 
 const takeHandler: Handler = ({ state, world, command }) => {
-  const hoodCovered = state.items.silk_hood === state.location && !mothsLured(state)
+  // The moths cover the hood only where they roost: once it is out of the hollow it is just a hood.
+  const hoodCovered = state.items.silk_hood === HOOD_ROOM && state.location === HOOD_ROOM && !mothsLured(state)
   if (command.direct === 'silk_hood') {
-    if (state.items.silk_hood === 'inventory') return null
+    if (state.items.silk_hood !== HOOD_ROOM) return null
     return mothsLured(state) ? pass(state, [MESSAGES.hoodFree]) : handled(state, [MESSAGES.hoodCovered])
   }
   if (command.direct !== undefined && isKeepingHome(state, command.direct)) return handled(state, [MESSAGES.keepingHome])
@@ -303,7 +306,8 @@ const takeHandler: Handler = ({ state, world, command }) => {
     }
     if (hoodCovered) lines.push(MESSAGES.hoodCovered)
     if (keepingsLeft) lines.push(MESSAGES.keepingHome)
-    return handled(current, lines)
+    // Nothing to take: let the plain "nothing here to take" answer stand instead of a blank reply.
+    return lines.length === 0 ? null : handled(current, lines)
   }
   return null
 }
@@ -369,12 +373,15 @@ const rideHandler: Handler = ({ state, command }) => {
 }
 
 /** "look in the hearth" / "look through the shards" search where the world has something to find. */
-const LOOK_INSIDE = /^\s*look\s+(in|inside|into|through)\b/i
+const LOOK_INSIDE = /^\s*look\s+(in|inside|into|through|under|beneath|behind)\b/i
+/** "look under the sheet" lifts it, like "move sheet". */
+const LOOK_UNDER = /^\s*look\s+(under|beneath|behind)\b/i
 
 export const onCommand: Hook = (context) => {
   if (context.command.verb === 'examine' && LOOK_INSIDE.test(context.command.raw)) {
     const searched = searchHandler(context)
     if (searched) return searched
+    if (context.command.direct === 'dust_sheet' && LOOK_UNDER.test(context.command.raw)) return moveHandler(context)
   }
   const ride = rideHandler(context)
   if (ride) return ride
@@ -447,7 +454,9 @@ export const afterTurn: Hook = (context) => {
     const first = awardEvent(current, world, 'e_light')
     current = first.state
     output.push(...first.output)
-    if (current.fuel.lantern === 25) output.push(MESSAGES.lanternLowVat)
+    // The vat hint is for a lantern the player carries or can see, like the dimming warnings.
+    const lanternSeen = current.items.lantern === 'inventory' || current.items.lantern === current.location
+    if (current.fuel.lantern === 25 && lanternSeen) output.push(MESSAGES.lanternLowVat)
   }
 
   const lured = mothsLured(current)

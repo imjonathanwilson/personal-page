@@ -472,6 +472,36 @@ test.describe('lanternfall', () => {
     await expect(page.getByTestId('adventure-console')).toBeVisible()
   })
 
+  test('the Manual button is a 44px touch target on mobile', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'mobile layout only')
+    await openGame(page)
+    await ensureTerminalOpen(page)
+    const box = (await page.getByTestId('adventure-manual-button').boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.width).toBeGreaterThanOrEqual(44)
+  })
+
+  test('at 320px wide the manual buttons hold their labels', async ({ browser, baseURL }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'builds its own 320px phone context')
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+    try {
+      const page = await context.newPage()
+      await page.goto('/#play')
+      await expect(output(page)).toContainText('LANTERNFALL', { timeout: 30_000 })
+      await ensureTerminalOpen(page)
+      await page.getByTestId('adventure-manual-button').click()
+      await expect(page.getByTestId('manual-window')).toBeVisible()
+      for (const testId of ['manual-prev', 'manual-contents', 'manual-next']) {
+        const sizes = await page.getByTestId(testId).evaluate((element) => ({ client: element.clientWidth, scroll: element.scrollWidth }))
+        expect(sizes.scroll, `${testId} label overflows its button`).toBeLessThanOrEqual(sizes.client)
+      }
+      const noPageOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+      expect(noPageOverflow).toBe(true)
+    } finally {
+      await context.close()
+    }
+  })
+
   test('the fsn tree still lists the game as a project file', async () => {
     test.skip(TERMINAL_ONLY, 'tree data is build independent; checked once')
     const node = findNode(GAME_PATH)

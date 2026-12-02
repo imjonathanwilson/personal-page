@@ -84,6 +84,16 @@ const CASES: Case[] = [
   { golden: 'search hearth', variants: ['search fireplace', 'search inside the hearth', 'search in the hearth'] },
   { golden: 'search shards', variants: ['sift shards', 'sift through the shards', 'search through shards'] },
   { golden: 'drop all', variants: ['drop all items', 'drop all the things'] },
+  // Round 5 additions.
+  { golden: 'search hearth', variants: [
+    'look under hearthstone', 'look under the hearthstone', 'look under the hearth', 'look beneath the hearthstone',
+    'look behind the hearthstone', 'search under the hearth',
+  ] },
+  { golden: 'melt ice', variants: ['wait', 'z', 'wait here', 'wait for the ice to melt', 'wait a while', 'wait 3 turns', 'wait until the ice melts'] },
+  { golden: 'fill lantern', variants: ['refill lantern', 'refill the lantern', 'top up lantern', 'top up the lantern', 'fill up the lantern', 'refuel lantern', 'dip lantern in vat'] },
+  { golden: 'give lantern to shade', variants: ['give shade the lantern', 'give the shade the lantern', 'give shade lantern', 'hand the shade the lantern'] },
+  { golden: 'drop lantern', variants: ['leave lantern', 'leave the lantern here', 'set lantern down', 'set the lantern down', 'set down the lantern', 'put lantern here', 'drop lantern here'] },
+  { golden: 'move sheet', variants: ['look under sheet', 'look beneath the dust sheet'] },
 ]
 
 describe('lanternfall phrasings: variants of the walkthrough actions have the same effect', () => {

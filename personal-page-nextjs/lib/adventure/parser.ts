@@ -27,6 +27,9 @@ const PHRASES: Array<{ words: string[]; verb: string }> = [
   { words: ['put', 'down'], verb: 'drop' },
   { words: ['blow', 'out'], verb: 'extinguish' },
   { words: ['pull', 'off'], verb: 'move' },
+  { words: ['top', 'up'], verb: 'fill' },
+  { words: ['fill', 'up'], verb: 'fill' },
+  { words: ['set', 'down'], verb: 'drop' },
 ]
 
 const VERB_SYNONYMS: Record<string, string> = Object.assign(Object.create(null), {
@@ -42,6 +45,10 @@ const VERB_SYNONYMS: Record<string, string> = Object.assign(Object.create(null),
   rotate: 'turn',
   snuff: 'extinguish', douse: 'extinguish',
   extinguish: 'extinguish',
+  inspect: 'examine', check: 'examine',
+  walk: 'go', run: 'go', head: 'go', proceed: 'go', travel: 'go',
+  refill: 'fill', refuel: 'fill', dip: 'fill',
+  leave: 'drop',
 })
 
 export const KNOWN_VERBS = [
@@ -65,10 +72,11 @@ const NEEDS_OBJECT: Record<string, string> = {
 }
 
 /** Verbs that take no object: any words after them are ignored. */
-const IGNORES_OBJECT = ['jump', 'listen']
+const IGNORES_OBJECT = ['jump', 'listen', 'wait']
 
 const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
   using: 'with', everything: 'all', into: 'in', inside: 'in', onto: 'on', around: 'to', through: 'to',
+  beneath: 'under', behind: 'under',
 })
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
 const CLAUSE_WORDS = ['and', 'then']
@@ -197,6 +205,11 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     tokens = ['take', ...tokens.slice(1, -1)]
   }
 
+  // "set the lantern down" is "put the lantern down".
+  if (tokens.length > 2 && tokens[0] === 'set' && tokens[tokens.length - 1] === 'down') {
+    tokens = ['put', ...tokens.slice(1)]
+  }
+
   // Bare direction, or "go <dir>".
   if (tokens.length === 1 && DIRECTION_WORDS[tokens[0]]) {
     return { ok: true, command: { verb: 'go', direction: DIRECTION_WORDS[tokens[0]], raw } }
@@ -237,6 +250,10 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     return { ok: true, command: { verb: 'go', direction: DIRECTION_WORDS[rest[0]], raw } }
   }
 
+  // "move east" and "walk to the east" are plain moves.
+  if (verb === 'move' && rest.length === 1 && DIRECTION_WORDS[rest[0]]) verb = 'go'
+  if (verb === 'go' && rest.length === 2 && ['to', 'toward', 'towards'].includes(rest[0])) rest = rest.slice(1)
+
   if (verb === 'go') {
     const direction = rest.length === 1 ? DIRECTION_WORDS[rest[0]] : undefined
     if (!direction) {
@@ -259,7 +276,7 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   }
   // "look around" (the alias turns "around" into "to") is plain "look"; "look through window" examines the window.
   // "search through shards" and "search inside hearth" search the thing named.
-  if (verb === 'search' && rest.length > 1 && (rest[0] === 'to' || rest[0] === 'in')) rest = rest.slice(1)
+  if (verb === 'search' && rest.length > 1 && (rest[0] === 'to' || rest[0] === 'in' || rest[0] === 'under')) rest = rest.slice(1)
   if (verb === 'look' && rest.length > 0) {
     const objectWords = PREPOSITIONS.includes(rest[0] as Preposition) || rest[0] === 'about' ? rest.slice(1) : rest
     if (objectWords.length === 0) return { ok: true, command: { verb: 'look', raw } }
@@ -271,12 +288,25 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   if ((verb === 'put' || verb === 'drop') && rest.length > 1) {
     const last = rest[rest.length - 1]
     const beforeLast = rest[rest.length - 2]
-    if (last === 'down') {
+    if (last === 'down' || last === 'here') {
       rest = rest.slice(0, -1)
       verb = 'drop'
     } else if (GROUND_WORDS.includes(last) && (beforeLast === 'on' || beforeLast === 'onto' || beforeLast === 'in') && rest.length > 2) {
       rest = rest.slice(0, -2)
       verb = 'drop'
+    }
+  }
+
+  // "give the shade the lantern" has the recipient first: find the split where both halves name something.
+  if (verb === 'give' && rest.length >= 2 && !rest.some((token) => PREPOSITIONS.includes(token as Preposition))) {
+    const reachable = itemsInScope(state, world)
+    for (let split = 1; split < rest.length; split += 1) {
+      const recipient = resolveNoun(rest.slice(0, split), state, world, reachable, verb, tokens, raw)
+      const gift = resolveNoun(rest.slice(split), state, world, reachable, verb, tokens, raw)
+      if (recipient.ok && gift.ok) {
+        rest = [...rest.slice(split), 'to', ...rest.slice(0, split)]
+        break
+      }
     }
   }
 

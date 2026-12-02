@@ -128,6 +128,10 @@ A world MAY declare a respawn room. When it does, a fatal fall SHALL move the pl
 - **WHEN** the player in the slice world dies from a fall in the dark
 - **THEN** the game ends with `ended` set to `died`
 
+#### Scenario: A wall in the dark is not a step
+- **WHEN** the player in the dark types a direction with no exit, or one a puzzle holds shut
+- **THEN** the answer is "You can't go that way" or the puzzle's message, and no fall is rolled
+
 ### Requirement: Light warnings
 Each light source SHALL warn at its own configured fuel levels (default 10) and SHALL go out at zero fuel.
 
