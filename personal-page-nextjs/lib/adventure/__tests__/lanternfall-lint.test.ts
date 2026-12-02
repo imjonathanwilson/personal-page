@@ -112,13 +112,20 @@ describe('lanternfall light guard (behaviour)', () => {
       return teleport(flagged, exit.from)
     }
 
-    it(`${label} refuses without a light`, () => {
-      const before = prepare()
+    it(`${label} refuses while an unlit light with fuel is carried`, () => {
+      const before = moveItem(prepare(), 'lantern', 'inventory')
       expect(before.lit).toEqual([])
       const result = engine.step(before, `go ${exit.direction}`)
       expect(result.state.location).toBe(exit.from)
       expect(textOf(result.output)).toContain('black as pitch')
       expect(result.state.turns).toBe(before.turns + 1)
+    })
+
+    it(`${label} opens when no usable light can be had on the lit side (amendment 22)`, () => {
+      const base = prepare()
+      // A dead lantern lying beyond the guard, the candle dead too: nothing to fetch or refill on this side.
+      const stripped = { ...moveItem(base, 'lantern', exit.to), fuel: { ...base.fuel, lantern: 0, tallow_candle: 0 } }
+      expect(engine.step(stripped, `go ${exit.direction}`).state.location).toBe(exit.to)
     })
 
     it(`${label} opens with the lit lantern`, () => {

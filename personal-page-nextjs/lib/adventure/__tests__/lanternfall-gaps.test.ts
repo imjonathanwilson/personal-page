@@ -264,7 +264,7 @@ describe('lanternfall softlock regressions', () => {
     expect(engine.step(run.state, 'go east').state.location).toBe('moth_stair')
   })
 
-  it('with no light at all the choir exit stays shut', () => {
-    expect(engine.step(teleport(start, 'moth_choir'), 'go east').state.location).toBe('moth_choir')
+  it('with no light at all, and none to be had on this side, the choir exit is open (amendment 22)', () => {
+    expect(engine.step(teleport(start, 'moth_choir'), 'go east').state.location).toBe('moth_stair')
   })
 })

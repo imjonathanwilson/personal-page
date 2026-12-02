@@ -68,7 +68,7 @@ const NEEDS_OBJECT: Record<string, string> = {
 const IGNORES_OBJECT = ['jump', 'listen']
 
 const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
-  using: 'with', everything: 'all', into: 'in', onto: 'on', around: 'to', through: 'to',
+  using: 'with', everything: 'all', into: 'in', inside: 'in', onto: 'on', around: 'to', through: 'to',
 })
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
 const CLAUSE_WORDS = ['and', 'then']
@@ -214,13 +214,18 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     const first = tokens[0]
     const worldVerb = world.vocabulary && Object.hasOwn(world.vocabulary, first) ? world.vocabulary[first] : undefined
     const canonical = worldVerb ?? VERB_SYNONYMS[first] ?? first
-    if (KNOWN_VERBS.includes(canonical) || worldVerb !== undefined) {
+    if (KNOWN_VERBS.includes(canonical) || worldVerb !== undefined || canonical === 'descend' || canonical === 'ascend') {
       verb = canonical
       restStart = 1
       rest = tokens.slice(restStart)
     }
   }
   if (verb === null) return { ok: false, message: `I don't know the word "${tokens[0]}".` }
+
+  // "descend" and "ascend" are "go down" and "go up".
+  if ((verb === 'descend' || verb === 'ascend') && rest.length === 0) {
+    return { ok: true, command: { verb: 'go', direction: verb === 'descend' ? 'down' : 'up', raw } }
+  }
 
   // "climb down" and "go down" are the same.
   if (verb === 'climb' && rest.length === 1 && DIRECTION_WORDS[rest[0]]) {
@@ -252,9 +257,14 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   if (verb === 'look' && rest.length === 1 && DIRECTION_WORDS[rest[0]]) {
     return { ok: false, message: 'You see nothing special that way.' }
   }
+  // "look around" (the alias turns "around" into "to") is plain "look"; "look through window" examines the window.
+  // "search through shards" and "search inside hearth" search the thing named.
+  if (verb === 'search' && rest.length > 1 && (rest[0] === 'to' || rest[0] === 'in')) rest = rest.slice(1)
   if (verb === 'look' && rest.length > 0) {
+    const objectWords = PREPOSITIONS.includes(rest[0] as Preposition) || rest[0] === 'about' ? rest.slice(1) : rest
+    if (objectWords.length === 0) return { ok: true, command: { verb: 'look', raw } }
     verb = 'examine'
-    if (PREPOSITIONS.includes(rest[0] as Preposition)) rest = rest.slice(1)
+    rest = objectWords
   }
 
   // "put lantern down", "put lantern on the floor" and "drop lantern on the ground" are all "drop lantern".
@@ -270,6 +280,12 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     }
   }
 
+  // "drop all items", "take all the things" are "drop all", "take all".
+  if ((verb === 'take' || verb === 'drop') && rest.length === 2 && rest[0] === 'all' && ['items', 'things', 'stuff', 'objects'].includes(rest[1])) rest = ['all']
+  // "pull the sheet aside" and "pull the dust sheet off" are "pull the sheet".
+  if ((verb === 'move' || verb === 'pull' || verb === 'push') && rest.length >= 2 && ['aside', 'off', 'away'].includes(rest[rest.length - 1])) rest = rest.slice(0, -1)
+  // "turn the wheel clockwise" is "turn the wheel".
+  if (verb === 'turn' && rest.length >= 2 && ['clockwise', 'counterclockwise', 'anticlockwise'].includes(rest[rest.length - 1])) rest = rest.slice(0, -1)
   const command: ParsedCommand = { verb, raw }
   if (rest.length === 0) {
     if (verb in NEEDS_OBJECT) return asking(missingObject(verb), tokens, [])
@@ -278,6 +294,9 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
 
   // "turn mirror west" and "turn mirror to the west": the direction rides along on the command.
   // "turn mirror to face east" works too; "turn mirror to face it" says a compass word is needed.
+  if (verb === 'turn' && rest.length >= 2 && TURN_LINKS.includes(rest[rest.length - 1]) && !DIRECTION_WORDS[rest[rest.length - 2]]) {
+    rest = rest.slice(0, -1)
+  }
   if (verb === 'turn' && rest.length >= 2) {
     const facing = DIRECTION_WORDS[rest[rest.length - 1]]
     const linkAt = rest.findIndex((token, index) => index > 0 && TURN_LINKS.includes(token))

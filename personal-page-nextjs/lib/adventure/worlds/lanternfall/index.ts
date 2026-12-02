@@ -1,5 +1,6 @@
 // Builds the playable Lanternfall world from the generated structure (data.ts), prose and hooks.
-import { carriesLitLight, getFlag } from '../../helpers.ts'
+import { getFlag } from '../../helpers.ts'
+import { reachableFrom } from '../../state.ts'
 import type { Direction, ExitDef, GameState, ItemDef, RoomDef, RoomId, WorldDef } from '../../types.ts'
 import {
   INTRO, ITEM_SPECS, LIGHT_SPECS, ROOM_SPECS, SCORE_EVENTS, START, TREASURE_ROOM,
@@ -20,69 +21,64 @@ const BLOCKED_TEXT: Record<string, string> = {
   p_rope: MESSAGES.blockedRope,
 }
 
-/** True when the player carries light sources and every one of them is out of fuel. */
-function carriedLightsDead(state: GameState): boolean {
-  const carried = Object.keys(LIGHT_SPECS).filter((itemId) => state.items[itemId] === 'inventory')
-  return carried.length > 0 && carried.every((itemId) => (state.fuel[itemId] ?? 0) <= 0)
-}
-
 const DARK_ROOMS = new Set(ROOM_SPECS.filter((room) => room.dark).map((room) => room.id))
 
-const ROOM_IDS = new Set(ROOM_SPECS.map((room) => room.id))
-
-/** Every lit room that can be walked to from here without stepping into the dark. */
-function litRegion(start: string): Set<string> {
-  const seen = new Set<string>([start])
-  const queue = [start]
+/**
+ * Every room that can be walked to from here without stepping into the dark. It is computed from the BUILT
+ * exits, honouring puzzle conditions on the current state, so the guard and the engine agree on what is reachable.
+ */
+function litRegion(state: GameState): Set<string> {
+  const seen = new Set<string>([state.location])
+  const queue = [state.location]
   for (const roomId of queue) {
-    const spec = ROOM_SPECS.find((candidate) => candidate.id === roomId)
-    for (const exit of spec?.exits ?? []) {
-      if (seen.has(exit.to) || DARK_ROOMS.has(exit.to)) continue
-      seen.add(exit.to)
-      queue.push(exit.to)
+    for (const exit of Object.values(rooms[roomId]?.exits ?? {})) {
+      const target = typeof exit === 'string' ? exit : exit.to
+      if (seen.has(target) || DARK_ROOMS.has(target)) continue
+      if (typeof exit !== 'string' && exit.when && !exit.when(state)) continue
+      seen.add(target)
+      queue.push(target)
     }
   }
   return seen
 }
 
-/**
- * True when a light source the player has handled (or any lit one) lies out of reach and is not carried. In a
- * dark room it can be felt for and taken. In a lit room that can only be reached through the dark (a lantern
- * left as the moth lure), it is the only way to get it back. A light in the lit region the player stands in
- * can simply be picked up, so it does not count.
- */
-function lightLeftBehind(state: GameState): boolean {
-  const reachable = litRegion(state.location)
-  return Object.keys(LIGHT_SPECS).some((itemId) => {
-    const place = state.items[itemId]
-    if (!ROOM_IDS.has(place)) return false
-    if (DARK_ROOMS.has(place)) return state.lit.includes(itemId) || state.moved.includes(itemId)
-    return state.moved.includes(itemId) && !reachable.has(place)
-  })
+/** A light the player could take and burn: portable (the same test `take` applies) and with fuel left. */
+function usableLight(state: GameState, itemId: string): boolean {
+  return Boolean(items[itemId]?.portable) && (state.fuel[itemId] ?? 0) > 0
 }
 
 /**
- * Entering the dark needs a lit light. Below ground, in a room that is lit by itself, a player whose
- * only lights are dead may go on anyway: the way home is then through the dark, with a fall as the risk.
- * Lantern Hall keeps the strict guard, because the vat there refills the lantern.
- * Amendment 20: a player who carries no lit light, but has left a light (lit or dead) in the dark, may
- * walk back to it from any lit room. A fall returns the lantern, and a dead one can be felt for and refilled.
+ * Amendment 22, the one light rule. Standing in a lit room, an exit into the dark is OPEN when the player
+ * carries a lit light with fuel. Otherwise it is BLOCKED exactly when a usable light can be had without
+ * entering the dark: (a) an unlit light with fuel is carried, (b) a light with fuel lies in the walkable lit
+ * region (in the open or in an open container), or (c) the lantern is carried or lies in that region and the
+ * vat room is in it too, so it can be filled. In every other case the exit is open, with the usual fall
+ * risk once the player is in the dark, because no light can be had on this side of it.
  */
-function canEnterDark(fromRoom: string): (state: GameState) => boolean {
-  const base = fromRoom === TREASURE_ROOM ? carriesLitLight : (state: GameState) => carriesLitLight(state) || carriedLightsDead(state)
-  return (state) => base(state) || lightLeftBehind(state)
+function canEnterDark(state: GameState): boolean {
+  if (state.lit.some((itemId) => state.items[itemId] === 'inventory' && usableLight(state, itemId))) return true
+  const region = litRegion(state)
+  const lightIds = Object.keys(LIGHT_SPECS)
+  // A lit carried light already returned above, so any usable light still carried is unlit.
+  const carriedUnlit = lightIds.some((itemId) => state.items[itemId] === 'inventory' && usableLight(state, itemId))
+  if (carriedUnlit) return false
+  const inRegion = new Set<string>()
+  for (const roomId of region) for (const itemId of reachableFrom(state, lanternfallWorld, roomId)) inRegion.add(itemId)
+  if (lightIds.some((itemId) => inRegion.has(itemId) && usableLight(state, itemId))) return false
+  const lanternHandy = state.items.lantern === 'inventory' || inRegion.has('lantern')
+  if (lanternHandy && region.has(TREASURE_ROOM)) return false
+  return true
 }
 
 function buildExit(room: RoomSpec, exit: RoomSpec['exits'][number]): RoomId | ExitDef {
   const intoDark = !room.dark && DARK_ROOMS.has(exit.to)
   if (exit.condition === '') {
-    return intoDark ? { to: exit.to, when: canEnterDark(room.id), blocked: MESSAGES.darkBeyond } : exit.to
+    return intoDark ? { to: exit.to, when: canEnterDark, blocked: MESSAGES.darkBeyond } : exit.to
   }
   const flagKey = `puzzle:${exit.condition}`
   const blocked = BLOCKED_TEXT[exit.condition] ?? GENERIC_BLOCKED
   if (intoDark) {
-    const mayEnter = canEnterDark(room.id)
-    return { to: exit.to, when: (state) => mayEnter(state) && getFlag(state, flagKey) === true, blocked }
+    return { to: exit.to, when: (state) => canEnterDark(state) && getFlag(state, flagKey) === true, blocked }
   }
   return { to: exit.to, when: (state) => getFlag(state, flagKey) === true, blocked }
 }

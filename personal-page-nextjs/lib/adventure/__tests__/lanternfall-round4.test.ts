@@ -19,11 +19,15 @@ describe('M5 round 4: a lantern left as the moth lure never strands the player',
   })
 
   it('a fall does not fetch back a lantern lying in a lit room', () => {
+    // Amendment 22: with the lantern left as the lure and the candle dead, nothing usable is on this side, so the
+    // dark is open and a fall is possible; the respawn leaves the lure where it is.
     const waits = Array.from({ length: 45 }, () => 'wait')
-    const run = runCommands(engine, engine.start(2).state, [...LURE_ROUTE.slice(0, -1), ...waits, 'drop lantern'])
+    const run = runCommands(engine, engine.start(2).state, [
+      ...LURE_ROUTE, 's', 'take hood', 'n', 'e', 'e', 'n', 'u', 'u', ...waits,
+    ])
     let state = run.state
-    for (let attempt = 0; attempt < 60 && state.deaths === 0; attempt += 1) {
-      state = engine.step(state, state.location === 'moth_choir' ? 'e' : 'w').state
+    for (let attempt = 0; attempt < 80 && state.deaths === 0; attempt += 1) {
+      state = engine.step(state, state.location === 'lamp_hall' ? 'd' : 'u').state
     }
     expect(state.deaths).toBeGreaterThan(0)
     expect(state.items.lantern).toBe('moth_choir')

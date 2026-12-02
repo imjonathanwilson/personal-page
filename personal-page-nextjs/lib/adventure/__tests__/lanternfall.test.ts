@@ -309,13 +309,14 @@ describe('lanternfall playtest regressions', () => {
       expect(engine.step({ ...carry(choir, 'lantern'), fuel: { ...choir.fuel, lantern: 0 } }, 'go east').state.location).toBe('moth_stair')
     })
 
-    it('the dead-light pass does not open for a player with fuel left, or with no light at all', () => {
+    it('the dead-light pass does not open for a player carrying an unlit light with fuel left', () => {
       const choir = teleport(start, 'moth_choir')
       const unlitWithFuel = engine.step(carry(choir, 'lantern'), 'go east')
       expect(unlitWithFuel.state.location).toBe('moth_choir')
       expect(textOf(unlitWithFuel.output)).toContain('black as pitch')
+      // Amendment 22 supersedes "no light at all stays shut": with no light to be had on this side, it is open.
       const noLight = engine.step(choir, 'go east')
-      expect(noLight.state.location).toBe('moth_choir')
+      expect(noLight.state.location).toBe('moth_stair')
     })
   })
 

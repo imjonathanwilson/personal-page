@@ -83,31 +83,31 @@ The site SHALL offer a Lanternfall manual in a movable window styled like the si
 - **THEN** it fills the screen without horizontal scrolling and every page can be read
 
 ### Requirement: Safe darkness for new players
-The main world SHALL block every move from a lit room into a dark room unless the player carries a lit light source. The block SHALL cost a turn and leave the player where they are. One exception: a player whose carried lights are all dead MAY go from a self-lit room other than Lantern Hall into the dark, so a light that burns out underground never strands them. A player carrying no light source SHALL be blocked, unless a light source they have handled lies in a dark room (lit or burnt out): then they MAY go from any lit room into the dark to fetch it, and `take` of a light source lying in a dark room SHALL work by touch, so no light left in the dark can strand the player.
+The main world SHALL decide every move from a lit room into a dark room by one rule. The move SHALL be allowed when the player carries a lit light source with fuel. Otherwise the move SHALL be blocked, costing a turn and leaving the player where they are, exactly when a usable light can be had without entering the dark: an unlit light source with fuel is carried, a light source with fuel lies in the lit region the player can walk through (computed from the exits as built, honouring puzzle conditions) or in an open container there, or the lantern is carried or lies in that region and the vat room is in it too. In every other case the move SHALL be allowed, with the usual risk of a fall once in the dark, so no arrangement of the lights can strand the player. `take` of a light source lying in a dark room SHALL work by touch.
 
-#### Scenario: Guarded descent without light
-- **WHEN** the player, carrying no lit light, tries to go from Lantern Hall down into the Wick Stair
+#### Scenario: Guarded descent with an unlit light
+- **WHEN** the player carries the unlit storm lantern, which has fuel, and tries to go from Lantern Hall down into the Wick Stair
 - **THEN** the game prints the light-guard message, the location is unchanged, and the turn counter advances
 
 #### Scenario: Guarded descent with light
 - **WHEN** the player carries the lit storm lantern and makes the same move
 - **THEN** the player arrives in the Wick Stair
 
-#### Scenario: A dead lantern underground does not strand the player
-- **WHEN** the lantern burns out while the player is in the self-lit Moth Choir, whose exits all lead into the dark
-- **THEN** the player can still leave into the dark, at the risk of a fall
+#### Scenario: A light to be had on the lit side keeps the guard shut
+- **WHEN** the player stands at the start with the lantern lying in the Lodge, and tries to enter the dark
+- **THEN** the game prints the light-guard message, because the lantern can be fetched without leaving the lit rooms
 
-#### Scenario: A burnt-out lantern left in the dark can be fetched
+#### Scenario: A dead lantern is fetched or refilled, never a strand
+- **WHEN** the player carries only a dead lantern and Lantern Hall (with the vat) is in the lit region
+- **THEN** the dark stays shut until the lantern is filled; from a lit region without the vat the dark is open, at the risk of a fall
+
+#### Scenario: A lantern left as the moth lure does not strand the player
+- **WHEN** the lantern burns in the lit Moth Choir as the lure, the candle is dead, and the player stands in Lantern Hall
+- **THEN** going down into the Wick Stair is allowed, because no usable light lies in the player's lit region
+
+#### Scenario: A light left in the dark is found by touch
 - **WHEN** the player dropped the lit lantern in the Chandlery, walked back to Lantern Hall, and the lantern burned out where it lay
 - **THEN** the player can go east into the Chandlery, `take lantern` answers that they grope in the dark and find it, and they can carry it back to the vat
-
-#### Scenario: A lantern left lit several rooms down opens the way
-- **WHEN** the player left the lit lantern in the Dipping Hall and walked up to Lantern Hall without a light
-- **THEN** going down into the Wick Stair is allowed
-
-#### Scenario: Lantern Hall keeps the strict guard
-- **WHEN** the player carries only a dead lantern in Lantern Hall and tries to go down
-- **THEN** the light-guard message is printed and the player stays, because the vat in that room refills the lantern
 
 #### Scenario: Keepings stay home
 - **WHEN** a keeping has scored in Lantern Hall and the player types `take` for it or `take all` there

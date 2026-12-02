@@ -292,7 +292,7 @@ export const ITEM_TEXT: Record<
       "WICKWRIGHTS' LEDGER, LODGE COPY\nSpare key to the cabinet in the Mould Room: under the hearthstone, where it has always been. Apprentices, put it back.\nLantern running low? The vat in Lantern Hall holds wax enough for any wick. Fill it there, and often.\nRime gives way to a lamp's patience. Carry a flame in and wait.\nThe old Wickmaster wants a flame brought to her, and a lit one. She is particular.\nThe rat in the loft has her eye on the founder's candle again. Mind what you set down in the waxworks.\nThe carving on the hearthstone says all that needs saying. The light goes HOMEWARD. Learn the word before you need it.",
   },
   hearth: {
-    nouns: ['hearth', 'hearthstone', 'stone', 'letters', 'carving'],
+    nouns: ['hearth', 'hearthstone', 'fireplace', 'stone', 'letters', 'carving'],
     roomText: '',
     adjectives: ['carved', 'loose'],
     description:
@@ -534,7 +534,7 @@ export const MESSAGES = {
   respawn1: "Hands you don't see catch you in the dark.",
   respawn2:
     "You wake on the warm floor of Lantern Hall, the vat's tallow smell in your nose and everything you carried still with you.",
-  darkBeyond: "It's black as pitch beyond. You'd want a light before going on.",
+  darkBeyond: "It's black as pitch beyond. You'd want a light before going on: light one you carry, fetch one from nearby, or fill the lantern at the vat.",
   vatFill: 'You dip the lantern into the vat and top it up with soft wax. The wick looks pleased.',
   mirrorFourWays: 'The mirror swings only to the four points of the compass.',
   respawnLantern: 'Your storm lantern is in your hand again, as if the dark had thought better of keeping it.',

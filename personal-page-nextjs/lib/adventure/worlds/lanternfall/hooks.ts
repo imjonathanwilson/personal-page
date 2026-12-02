@@ -132,6 +132,8 @@ const putHandler: Handler = (context) => {
   const targetId = command.indirect
   if (!itemId || !targetId) return null
   if (world.items[itemId].light && world.items[targetId].container) return handled(state, [MESSAGES.flameNeedsAir])
+  // "use lantern on ice" and "put lantern on ice" bring a flame to the ice.
+  if (world.items[itemId].light && targetId === 'ice_sheet') return meltHandler({ ...context, command: { ...command, verb: 'melt', direct: 'ice_sheet', indirect: undefined } })
   if (targetId === 'great_lamp' && state.items[itemId] === 'inventory') {
     // "put keeping in the cradle" is the same act as dropping it beneath the Great Lamp.
     const laid = dropHandler({ state, world, command: { ...command, verb: 'drop', indirect: undefined, preposition: undefined }, random: context.random })
@@ -366,7 +368,14 @@ const rideHandler: Handler = ({ state, command }) => {
   return pass(state, [MESSAGES.ferryRide])
 }
 
+/** "look in the hearth" / "look through the shards" search where the world has something to find. */
+const LOOK_INSIDE = /^\s*look\s+(in|inside|into|through)\b/i
+
 export const onCommand: Hook = (context) => {
+  if (context.command.verb === 'examine' && LOOK_INSIDE.test(context.command.raw)) {
+    const searched = searchHandler(context)
+    if (searched) return searched
+  }
   const ride = rideHandler(context)
   if (ride) return ride
   const handler = Object.hasOwn(HANDLERS, context.command.verb) ? HANDLERS[context.command.verb] : undefined
@@ -487,4 +496,18 @@ export const vocabulary: Record<string, string> = {
   draw: 'pull',
   fit: 'put',
   insert: 'put',
+  hand: 'give',
+  show: 'give',
+  offer: 'give',
+  present: 'give',
+  attach: 'tie',
+  secure: 'tie',
+  knot: 'tie',
+  chant: 'say',
+  whisper: 'say',
+  utter: 'say',
+  sift: 'search',
+  ignite: 'kindle',
+  relight: 'kindle',
+  spin: 'turn',
 }
