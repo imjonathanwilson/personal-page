@@ -1,0 +1,340 @@
+/* Motif / SGI IRIX chrome, matching the 3D navigator: grey-blue body, 2px bevels, teal title bar. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100; /* above the terminal panel (3), footer (10) and the navigator's menus (20) */
+}
+
+.window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(720px, 92vw);
+  height: min(80vh, 640px);
+  padding: 3px;
+  font-family: Helvetica, Arial, "Liberation Sans", sans-serif;
+  font-size: 15px;
+  color: #000;
+  background: #b4c8cc;
+  border: 2px solid;
+  border-color: #e8f2f4 #5c6e72 #5c6e72 #e8f2f4;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.shaded {
+  height: auto;
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px 2px 8px;
+  color: #fff;
+  background: #3c5c64;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.titleBar:active {
+  cursor: grabbing;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: normal;
+  color: #fff;
+  text-shadow: none;
+}
+
+.windowButton {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  color: #000;
+  background: #b4c8cc;
+  border: 2px solid;
+  border-color: #e8f2f4 #5c6e72 #5c6e72 #e8f2f4;
+  cursor: pointer;
+}
+
+.windowButton:active,
+.navButton:not(:disabled):active,
+.navButton[aria-pressed="true"] {
+  background: #a0b4b8;
+  border-color: #5c6e72 #e8f2f4 #e8f2f4 #5c6e72;
+}
+
+.windowButton:focus-visible,
+.navButton:focus-visible,
+.contentsLink:focus-visible,
+.paper:focus-visible {
+  outline: 2px solid #ffd0e0;
+  outline-offset: 1px;
+}
+
+/* The page: off-white paper sunk into the window */
+.paper {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 4px 0;
+  padding: 14px 20px 18px;
+  overflow: auto;
+  color: #1a1a1a;
+  background: #f4f0e6;
+  border: 2px solid;
+  border-color: #5c6e72 #e8f2f4 #e8f2f4 #5c6e72;
+  font-family: Georgia, "Times New Roman", "Liberation Serif", serif;
+  font-size: 16px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.paper h2,
+.paper p,
+.paper figure,
+.paper figcaption {
+  /* the site's global heading and paragraph styles are for the terminal; reset them on the paper */
+  color: #1a1a1a;
+  font-family: inherit;
+  text-align: left;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.paper > * {
+  max-width: 62ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.heading {
+  margin: 0 auto 12px;
+  padding-bottom: 4px;
+  font-size: 22px;
+  line-height: 1.25;
+  border-bottom: 2px solid #1a1a1a;
+}
+
+.paragraph {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.tip {
+  margin: 0 auto 14px;
+  font-size: 16px;
+  line-height: 1.55;
+  padding: 8px 12px;
+  background: #ebe5d3;
+  border: 2px solid #1a1a1a;
+}
+
+.tip::before {
+  content: "Tip. ";
+  font-weight: bold;
+}
+
+.tableWrap {
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.table th,
+.table td {
+  padding: 3px 8px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid #1a1a1a;
+}
+
+.table th {
+  background: #ddd6c0;
+}
+
+.transcript {
+  margin: 0 auto 14px;
+  padding: 8px 12px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #ebe5d3;
+  border-left: 4px solid #1a1a1a;
+}
+
+.playerLine {
+  font-weight: bold;
+}
+
+.gameLine {
+  min-height: 1.4em;
+}
+
+.figure {
+  margin-top: 0;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.figure figcaption {
+  margin-top: 4px;
+  font-size: 15px;
+  font-style: italic;
+}
+
+.ascii {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow-x: auto; /* last resort: the art scales down first */
+  text-align: left;
+  font-family: "Courier New", Courier, monospace;
+  /* 40 columns are about 24em wide, so size the font to the paper width */
+  font-size: clamp(10px, calc((100vw - 90px) / 24.5), 16px);
+  line-height: 1.15;
+}
+
+.plate {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  fill: #1a1a1a;
+  image-rendering: pixelated;
+  background: #f4f0e6;
+}
+
+.contents {
+  padding-left: 2em;
+}
+
+.contents li {
+  margin-bottom: 4px;
+}
+
+.contentsLink {
+  padding: 2px 0;
+  font: inherit;
+  color: #1a1a1a;
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.contentsLink:hover {
+  background: #ddd6c0;
+}
+
+.buttonRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.navButton {
+  min-width: 84px;
+  padding: 2px 10px;
+  font: inherit;
+  font-style: italic;
+  color: #000;
+  white-space: nowrap;
+  background: #b4c8cc;
+  border: 2px solid;
+  border-color: #e8f2f4 #5c6e72 #5c6e72 #e8f2f4;
+  cursor: pointer;
+}
+
+.navButton:disabled {
+  color: #6c7c80;
+  cursor: default;
+}
+
+.indicator {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-family: "Courier New", Courier, monospace;
+  background: #c8d8dc;
+  border: 2px solid;
+  border-color: #5c6e72 #e8f2f4 #e8f2f4 #5c6e72;
+}
+
+/* Phones and short landscape screens: the manual fills the screen */
+@media (max-width: 768px), (max-height: 500px) {
+  .window {
+    inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .titleBar {
+    cursor: default;
+    padding: 4px 4px 4px 8px;
+  }
+
+  .windowButton {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  .paper {
+    padding: 12px 12px 16px;
+    overscroll-behavior: contain;
+  }
+
+  /* Size by label so "Contents" fits at 320px; leftover width is shared out. */
+  .navButton {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 2px 6px;
+  }
+
+  .indicator {
+    flex: 0 0 auto;
+    margin-left: 0;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+  }
+
+  .contentsLink {
+    min-height: 44px;
+  }
+}
+
+.paper .figure,
+.paper .figure figcaption {
+  text-align: center;
+}

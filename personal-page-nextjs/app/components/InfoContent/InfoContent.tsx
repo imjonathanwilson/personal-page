@@ -5,10 +5,12 @@ import styles from './InfoContent.module.css'
 import TypedCommand from './TypedCommand'
 import { profile, projectNames, skillsText } from '../../content/fsTree'
 
+const listedProjects = [...projectNames, 'lanternfall']
+
 const projectsTree = [
   'projects/',
-  ...projectNames.map(
-    (name, index) => `${index === projectNames.length - 1 ? '└──' : '├──'} ${name}`,
+  ...listedProjects.map(
+    (name, index) => `${index === listedProjects.length - 1 ? '└──' : '├──'} ${name}`,
   ),
 ].join('\n')
 
@@ -60,6 +62,9 @@ export default function InfoContent() {
       <div className={styles.terminalText}>
 {projectsTree}
       </div>
+      <p className={styles.terminalText}>
+        lanternfall: a text adventure you can play right here. <a href="#play">Play Lanternfall</a>
+      </p>
 
       {/* Third command line - man skills */}
       <div className={styles.commandLine}>

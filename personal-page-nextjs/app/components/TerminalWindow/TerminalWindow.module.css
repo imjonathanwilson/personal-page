@@ -150,3 +150,19 @@
     box-sizing: content-box;
   }
 }
+
+/* A landscape phone or a short window: 55dvh leaves almost nothing under the header, so give the sheet more. */
+@media (max-height: 500px) {
+  .terminal {
+    height: 72dvh;
+  }
+
+  .minimized {
+    height: auto;
+  }
+
+  .body {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}

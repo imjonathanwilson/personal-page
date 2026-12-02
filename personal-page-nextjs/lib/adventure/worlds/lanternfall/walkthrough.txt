@@ -1,0 +1,157 @@
+# Lanternfall golden walkthrough (from world-design.json). '=' lines are expectations added in M3.
+w
+take lantern
+light lantern
+= now lit
+= score has gone up by 2
+search hearth
+= HEARTH TO HEARTH
+= brass key
+take key
+= Taken
+e
+e
+take star
+= Taken
+w
+n
+e
+take rope
+w
+d
+d
+e
+unlock cabinet with key
+open cabinet
+= iron crank
+take crank
+= Taken
+w
+w
+s
+e
+take founder
+= Taken
+w
+n
+e
+s
+e
+e
+ring great bell
+= great bell speaks
+ring middle bell
+= middle bell answers
+ring small bell
+= hatch in the ceiling swings open
+u
+take tuning bell
+= Taken
+d
+w
+w
+s
+d
+w
+move sheet
+= amber
+take pane
+e
+turn mirror
+= falls west
+turn mirror
+= falls north
+turn mirror
+= falls east
+= dark door swings wide
+e
+= Corridor of the Eye
+e
+take prism
+= Taken
+w
+w
+u
+n
+w
+w
+drop lantern
+= Dropped
+s
+take hood
+= hood lies bare
+n
+take lantern
+u
+n
+e
+melt ice
+= rime crown lies
+take crown
+= Taken
+w
+s
+d
+e
+e
+n
+u
+u
+drop all
+fill lantern
+= top it up
+take lantern
+take rope
+take crank
+d
+d
+d
+s
+put crank in winch
+= clank
+= score has gone up by 5
+e
+turn wheel
+= Mere drops
+= score has gone up by 5
+w
+d
+s
+take glass
+n
+u
+s
+s
+say homeward
+= door swings inward
+= score has gone up by 5
+e
+take ember
+w
+s
+tie rope
+= knot the rope
+e
+give lantern to shade
+= gold signet
+w
+d
+d
+e
+search shards
+= single link of gold
+take link
+w
+u
+u
+n
+n
+n
+n
+u
+u
+u
+drop all
+kindle lamp
+= wakes after nine winters
+= score has gone up by 16

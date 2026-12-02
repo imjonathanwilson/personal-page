@@ -1,0 +1,123 @@
+.console {
+  width: 100%;
+  text-align: left;
+}
+
+.log {
+  max-height: min(60vh, 28rem);
+  overflow-y: auto;
+  margin-bottom: 8px;
+  font-family: inherit;
+  color: var(--color-green-primary);
+}
+
+.line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 1em;
+}
+
+.echo {
+  color: var(--color-white);
+}
+
+.note {
+  color: var(--color-cyan);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.prompt {
+  color: var(--color-green-primary);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px; /* 16px or more stops iOS Safari zooming on focus */
+  color: var(--color-white);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-green-dark);
+  outline: none;
+  padding: 2px 0;
+}
+
+.input:focus {
+  border-bottom-color: var(--color-green-primary);
+}
+
+/* Motif / IRIX bevelled button, matching the 3D navigator and the manual window */
+.manualButton {
+  flex: none;
+  font-family: Helvetica, Arial, "Liberation Sans", sans-serif;
+  font-size: 13px;
+  font-style: italic;
+  color: #000;
+  background: #b4c8cc;
+  padding: 1px 8px;
+  border: 2px solid;
+  border-color: #e8f2f4 #5c6e72 #5c6e72 #e8f2f4;
+  cursor: pointer;
+}
+
+.manualButton:active {
+  background: #a0b4b8;
+  border-color: #5c6e72 #e8f2f4 #e8f2f4 #5c6e72;
+}
+
+.manualButton:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 1px;
+}
+
+.error {
+  color: var(--color-red);
+  margin-bottom: 16px;
+}
+
+.retry {
+  font: inherit;
+  color: var(--color-green-primary);
+  background: none;
+  border: 1px solid var(--color-green-dark);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.retry:hover {
+  color: var(--color-cyan);
+}
+
+/* The mobile terminal is a 55dvh sheet: keep the input inside it, clear of the on-screen keyboard.
+   The console fills the sheet body and the log gives way, so the prompt is never pushed below the
+   fold (a landscape phone or a short window leaves little room under the header and padding). */
+@media (max-width: 768px), (max-height: 500px) {
+  .console {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .log {
+    flex: 1 1 auto;
+    min-height: 2.4em;
+    max-height: 28dvh;
+  }
+
+  .inputRow {
+    flex: none;
+  }
+
+  .manualButton {
+    min-height: 44px;
+    padding: 1px 12px;
+  }
+}
