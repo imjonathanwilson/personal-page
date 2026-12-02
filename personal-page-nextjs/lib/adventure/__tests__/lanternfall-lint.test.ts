@@ -212,7 +212,8 @@ describe('lanternfall prose lint', () => {
 
   it('every room variant is at most 60 words, has the six hall states, and names real rooms', () => {
     expect(Object.keys(ROOM_VARIANTS.lamp_hall).sort()).toEqual(['all', 'few', 'kindled', 'many', 'nearly', 'none'])
-    expect(Object.keys(ROOM_VARIANTS.hollow).sort()).toEqual(['empty', 'moths'])
+    expect(Object.keys(ROOM_VARIANTS.hollow).sort()).toEqual(['empty', 'moths', 'mothsBare'])
+    expect(Object.keys(ROOM_VARIANTS.underlight).sort()).toEqual(['bare', 'ember'])
     for (const [roomId, variants] of Object.entries(ROOM_VARIANTS)) {
       expect(world.rooms[roomId], `${roomId} variant room`).toBeDefined()
       for (const [name, value] of Object.entries(variants)) {

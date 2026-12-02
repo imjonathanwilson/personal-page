@@ -14,7 +14,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { moveItem, parse, setFlag, setFuel } from '../index.ts'
 import type { Engine, GameState, ItemDef, ItemId, ParseResult } from '../index.ts'
 import {
-  FILLER_WORDS, KNOWN_VERBS, PHRASES, PREPOSITIONS, REMOVAL_PARTICLES, TOKEN_ALIASES, TRAILING_NOISE, TRAILING_PARTICLES,
+  FILLER_WORDS, KNOWN_VERBS, PHRASES, PREPOSITIONS, QUANTIFIERS, REMOVAL_PARTICLES, TOKEN_ALIASES, TRAILING_NOISE, TRAILING_PARTICLES,
   VERB_SYNONYMS,
 } from '../parser.ts'
 import { bareName, hasLight, itemsInScope } from '../state.ts'
@@ -273,6 +273,10 @@ function checkEcho(command: string, reply: string, state: GameState): void {
   const quoted = match[1] ?? match[2] ?? match[3]
   const stray = quoted.split(' ').filter((word) => MANGLE_WORDS.includes(word))
   if (stray.length > 0) failures.push(`echo: "${command}" -> ${reply}`)
+  // A quantifier ("all bells", "every bell") is not part of the noun: a reply never quotes it as one. A quantifier typed
+  // alone ("x every", a word the room prints) is the whole phrase, not a modifier.
+  const quotedWords = quoted.split(' ')
+  if (quotedWords.length > 1 && quotedWords.some((word) => QUANTIFIERS.includes(word))) failures.push(`echo: "${command}" -> ${reply} (quotes a quantifier)`)
   // The echo says what the player typed: the quoted words are in the command, in that order, with nothing dropped but
   // an article ("heap of stones" is not "heap stones").
   const typed = ` ${plainWords(command).join(' ')} `
@@ -986,6 +990,8 @@ const OBJECT_VERBS: string[] = [...new Set([...KNOWN_VERBS, ...Object.values(voc
   return !bare.ok && bare.message.startsWith('What do you want')
 })
 const SWEEP_VERBS: string[] = FULL ? OBJECT_VERBS : ['take', 'put', 'drop', 'give', 'examine', 'search', 'move', 'tie']
+/** One joiner is enough to put a quantifier before the second noun of a two-thing command. */
+const QUANTIFIER_JOINER = 'in'
 const SWEEP_NOUNS = FULL ? Number.POSITIVE_INFINITY : 4
 
 describe('claim 5: reply hygiene', () => {
@@ -1008,6 +1014,12 @@ describe('claim 5: reply hygiene', () => {
             for (const particle of TRAILING_NOISE) {
               attempt(`${verb} ${particle} the ${first}`, variant.state)
               attempt(`${verb} the ${first} ${particle}`, variant.state)
+            }
+            // "ring all bells", "x every bell", "take both keys": a quantifier before the noun, singular or plural.
+            for (const quantifier of QUANTIFIERS) {
+              attempt(`${verb} ${quantifier} ${first}`, variant.state)
+              attempt(`${verb} ${quantifier} ${first}s`, variant.state)
+              attempt(`${verb} the ${first} ${QUANTIFIER_JOINER} ${quantifier} ${nouns[0]}s`, variant.state)
             }
             for (const joiner of JOINERS) {
               for (const second of nouns) {

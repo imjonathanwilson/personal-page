@@ -425,6 +425,31 @@ test.describe("lanternfall manual", () => {
     await expect(paper(page)).toBeVisible();
   });
 
+  test("paging keys do nothing while the window is rolled up (desktop)", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "no shade button on mobile");
+    await openGame(page);
+    await openManualWithButton(page);
+    await expect(indicator(page)).toHaveText(`1 / ${pageCount}`);
+    await page.getByTestId("manual-shade").click();
+    await expect(paper(page)).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.getByTestId("manual-shade").click();
+    await expect(paper(page)).toHaveAttribute("data-page-id", "cover");
+    await expect(indicator(page)).toHaveText(`1 / ${pageCount}`);
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        MANUAL_PAGE_KEY,
+      ),
+    ).toBe("cover");
+    // Unrolled, the same key pages again.
+    await page.keyboard.press("ArrowRight");
+    await expect(indicator(page)).toHaveText(`2 / ${pageCount}`);
+  });
+
   test("on mobile the window fills the viewport and cannot be dragged", async ({
     page,
   }, testInfo) => {

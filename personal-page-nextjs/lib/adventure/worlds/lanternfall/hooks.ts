@@ -79,7 +79,10 @@ export function roomDescription(roomId: RoomId, base: string, state: GameState, 
     }
     case 'chain_gallery': return solved(state, 'p_rope') ? variants.tied : variants.loose
     case 'ice_hall': return solved(state, 'p_ice') ? variants.melted : variants.frozen
-    case 'hollow': return mothsLured(state) ? variants.empty : variants.moths
+    case 'hollow':
+      if (mothsLured(state)) return variants.empty
+      return state.items.silk_hood === 'hollow' ? variants.moths : variants.mothsBare
+    case 'underlight': return state.items.ember === 'underlight' ? variants.ember : variants.bare
     case 'eye_corridor': return solved(state, 'p_mirror') ? variants.open : variants.shut
     case 'bell_vault': return solved(state, 'p_bells') ? variants.open : variants.shut
     case 'north_landing':
@@ -100,7 +103,7 @@ export function itemDescription(itemId: ItemId, base: string): string | ((state:
     case 'iron_ring': return (state) => (solved(state, 'p_rope') ? `${base} ${MESSAGES.ringTied}` : base)
     case 'shards': return (state) => (state.items.last_link === 'nowhere' ? base : MESSAGES.shardsEmptied)
     case 'dust_sheet': return (state) => (state.items.amber_pane === 'nowhere' ? base : MESSAGES.sheetAside)
-    case 'winch': return (state) => (solved(state, 'p_ferry') ? `${base} ${MESSAGES.winchFitted}` : base)
+    case 'winch': return (state) => (solved(state, 'p_ferry') ? MESSAGES.winchFitted : base)
     case 'shade': return (state) => (solved(state, 'p_shade') ? MESSAGES.shadeSatisfied : base)
     case 'wheel': return (state) => (solved(state, 'p_sluice') ? MESSAGES.wheelSpent : base)
     case 'ring_door': return (state) => (solved(state, 'p_homeward') ? MESSAGES.ringDoorStands : base)

@@ -110,16 +110,14 @@ function goVerb(state: GameState, world: WorldDef, command: ParsedCommand): Verb
       )
     }
   }
-  const visited = current.visited.includes(target) ? current.visited : [...current.visited, target]
-  const firstVisit = visited.length !== current.visited.length
-  const moved: GameState = {
-    ...current,
-    location: target,
-    visited,
+  const arrived: GameState = { ...current, location: target }
+  if (!hasLight(arrived, world)) {
+    // A room entered blind has not been seen yet, so it is not marked visited and its first lit visit prints in full.
+    return done(arrived, [`You feel your way ${direction}.`, ...describeRoom(arrived, world, false)])
   }
-  const arrival = describeRoom(moved, world, firstVisit)
-  if (!hasLight(moved, world)) return done(moved, [`You feel your way ${direction}.`, ...arrival])
-  return done(moved, arrival)
+  const firstVisit = !current.visited.includes(target)
+  const moved: GameState = firstVisit ? { ...arrived, visited: [...current.visited, target] } : arrived
+  return done(moved, describeRoom(moved, world, firstVisit))
 }
 
 function takeOne(state: GameState, world: WorldDef, itemId: ItemId): { state: GameState; line: string } {
@@ -261,8 +259,11 @@ function lightVerb(state: GameState, world: WorldDef, command: ParsedCommand): V
   const wasDark = !hasLight(current, world)
   const lit = { ...current, lit: [...current.lit, itemId] }
   const lines = [`The ${bareName(item)} is now lit.`]
-  if (wasDark) lines.push(...describeRoom(lit, world, true))
-  return done(lit, lines)
+  if (!wasDark) return done(lit, lines)
+  lines.push(...describeRoom(lit, world, true))
+  // The room is described in full now, so it counts as seen.
+  const seen = lit.visited.includes(lit.location) ? lit : { ...lit, visited: [...lit.visited, lit.location] }
+  return done(seen, lines)
 }
 
 function extinguishVerb(state: GameState, world: WorldDef, command: ParsedCommand): VerbResult {

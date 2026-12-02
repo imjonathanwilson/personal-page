@@ -72,7 +72,7 @@ The site SHALL offer a Lanternfall manual in a movable window styled like the si
 
 #### Scenario: Open the manual from the game
 - **WHEN** the player presses the Manual button in the game console or types `manual`
-- **THEN** the manual window opens on its cover page and no turn passes
+- **THEN** the manual window opens and no turn passes, on its cover page the first time and afterwards on the page the player last read (the Contents button reaches the cover)
 
 #### Scenario: Read and close the manual
 - **WHEN** the manual is open and the player pages through it and then closes it with its close button or Escape

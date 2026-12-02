@@ -147,6 +147,8 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
   const dragRef = useRef<{ offsetX: number; offsetY: number } | null>(null);
   const lastIndex = MANUAL_PAGES.length - 1;
   const page = MANUAL_PAGES[pageIndex];
+  // A rolled-up window shows only its title bar: its pages are not mounted, so the keys must not turn them.
+  const rolledUp = shaded && !isMobile;
 
   useEffect(() => {
     dialogRef.current?.focus();
@@ -207,12 +209,12 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (!showContents && event.key === "ArrowRight") {
+      if (!showContents && !rolledUp && event.key === "ArrowRight") {
         event.preventDefault();
         setPageIndex((index) => Math.min(lastIndex, index + 1));
         return;
       }
-      if (!showContents && event.key === "ArrowLeft") {
+      if (!showContents && !rolledUp && event.key === "ArrowLeft") {
         event.preventDefault();
         setPageIndex((index) => Math.max(0, index - 1));
         return;
@@ -234,7 +236,7 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
     };
     dialog.addEventListener("keydown", onKeyDown);
     return () => dialog.removeEventListener("keydown", onKeyDown);
-  }, [onClose, showContents, lastIndex]);
+  }, [onClose, showContents, rolledUp, lastIndex]);
 
   // Keep a dragged window on screen after a resize or when it unrolls. The phone layout fills the screen and
   // ignores the saved position, so measuring it then would clamp the position to the corner for good.
@@ -318,7 +320,7 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
     >
       <div
         ref={dialogRef}
-        className={`${styles.window} ${shaded && !isMobile ? styles.shaded : ""}`}
+        className={`${styles.window} ${rolledUp ? styles.shaded : ""}`}
         style={dialogStyle}
         role="dialog"
         aria-modal="true"
@@ -365,7 +367,7 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
             {"×"}
           </button>
         </div>
-        {shaded && !isMobile ? null : (
+        {rolledUp ? null : (
           <>
             <div
               ref={paperRef}

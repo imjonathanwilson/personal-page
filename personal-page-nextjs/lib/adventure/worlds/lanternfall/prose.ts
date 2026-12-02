@@ -190,7 +190,8 @@ export const ROOM_TEXT: Record<string, { description: string; brief?: string }> 
 
 export const ROOM_VARIANTS: {
   lamp_hall: { none: string; few: string; many: string; nearly: string; all: string; kindled: string }
-  hollow: { moths: string; empty: string }
+  hollow: { moths: string; mothsBare: string; empty: string }
+  underlight: { ember: string; bare: string }
   ice_hall: { frozen: string; melted: string }
   chain_gallery: { loose: string; tied: string }
   north_landing: { high: string; fitted: string; drained: string }
@@ -206,9 +207,17 @@ export const ROOM_VARIANTS: {
     kindled:
       'The Great Lamp burns. Gold light fills the hall to its ceiling and spills out of the south doorway onto the snow, and the stairs down are lit as far as you can see. The vat bubbles contentedly. The east doorway glows like a hearth.',
   },
+  underlight: {
+    ember:
+      'A plinth of black stone, a bowl of rough glass, and in the bowl an ember that has never learned to go out, pulsing slow as a sleeper\'s breath. It lights the chamber and warms it, and the air smells of toast and of home. The ring-door stands open to the west.',
+    bare:
+      'A plinth of black stone and a bowl of rough glass, the bowl empty now. The chamber still glows and keeps its warmth, and the air still smells of toast and of home. The ring-door stands open to the west.',
+  },
   hollow: {
     moths:
       'The air is warm and smells of honey and dust. Moths smother the floor and walls in a living blanket, and their green glow lights the whole hollow. Something pale lies hidden under the thickest drift. They shift and settle around you. The only way out is north.',
+    mothsBare:
+      'The air is warm and smells of honey and dust. Moths smother the floor and walls in a living blanket, and their green glow lights the whole hollow. They shift and settle around you. The only way out is north.',
     empty:
       'The hollow is still and warm, and the green glow has gone out of it. Shed silk lies in pale drifts on the floor, and the air smells of honey and dust. The only way out is north.',
   },
@@ -622,7 +631,7 @@ export const MESSAGES = {
   keepingHome: 'The keepings that lie beneath the Great Lamp are home now, and stay there.',
   shardsEmptied: 'A drift of glass shards, thousands of them, from the panes of the Deep Lamp. You have turned them over and found what they hid.',
   sheetAside: 'A grey dust sheet, stiff as a sail, dragged aside into a heap against the wall.',
-  winchFitted: 'The crank sits in its socket now, and the chain beyond it hums faintly.',
+  winchFitted: 'A squat iron winch bolted to the stage, wound with the ferry chain. The crank sits in its handle socket now, and the chain beyond it hums faintly.',
   iceMelted: 'The ice has slumped into a shallow pool of meltwater, and the cold has gone out of the room.',
   ringTied: 'Your rope is knotted through it now and hangs away into the shaft.',
   shrineBurning: 'A small bronze shrine lamp in the wall bracket, burning with a steady golden flame. Words are cut in the stone beneath it.',

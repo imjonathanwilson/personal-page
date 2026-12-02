@@ -91,6 +91,8 @@ export const FILLER_WORDS = ['the', 'a', 'an', 'of']
 /** Words that end a printed noun phrase when reading adjectives back out of the room and item text. */
 const PHRASE_BREAKS = ['the', 'a', 'an', 'some', 'of', '|']
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
+/** Words that say how many of a thing: before a noun they are dropped ("ring all bells" is "ring bells"). */
+export const QUANTIFIERS = ['all', 'every', 'each', 'both']
 const CLAUSE_WORDS = ['and', 'then']
 const TURN_LINKS = ['to', 'toward', 'towards']
 const TURN_NO_COMPASS = 'The mirror swings only to the four points of the compass: say which way, such as east.'
@@ -464,6 +466,16 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
 
   // "drop all items", "take all the things" are "drop all", "take all".
   if ((verb === 'take' || verb === 'drop') && rest.length === 2 && rest[0] === 'all' && ['items', 'things', 'stuff', 'objects'].includes(rest[1])) rest = ['all']
+  // "ring all bells", "x every bell", "put both candles on the floor": a quantifier before a noun adds nothing to the noun.
+  // A bare "all" (and "all from the cabinet") keeps its meaning.
+  rest = rest.filter(
+    (token, index) =>
+      !QUANTIFIERS.includes(token) ||
+      index === rest.length - 1 ||
+      !(index === 0 || PREPOSITIONS.includes(rest[index - 1] as Preposition)) ||
+      PREPOSITIONS.includes(rest[index + 1] as Preposition) ||
+      TRAILING_NOISE.includes(rest[index + 1]),
+  )
   // "pull the sheet aside" and "pull the dust sheet off" are "pull the sheet".
   if ((verb === 'move' || verb === 'pull' || verb === 'push') && rest.length >= 2 && ['aside', 'off', 'away'].includes(rest[rest.length - 1])) rest = rest.slice(0, -1)
   // "turn the wheel clockwise" is "turn the wheel".
