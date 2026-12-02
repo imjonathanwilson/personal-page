@@ -21,7 +21,7 @@ Each milestone has one goal, plus exit criteria that can be checked by machine. 
 | M2 | World design | A complete, solvable design | 3 designs → judge → `world.md` covering the map, puzzle dependency graph, score table and fuel budget (≥ walkthrough turns +25%); originality review | Map and puzzle summary |
 | M3 | World build | The full game wins at max score | The golden walkthrough gets max score; graph lint; consumable-item test; fuel-margin test; orchestrator prose review | Opening text, sample transcript, counts |
 | M4 | Site integration | Playable on the site on desktop and mobile | Playwright on chromium and mobile: open the node, type, `look`/`n`/`i`/`quit`, close, `/#play`, the `NEXT_PUBLIC_FSN=0` build; existing suite still green | Screenshots |
-| M5 | Adversarial playtest | No new confirmed bugs | Playtest → verify → fix, repeated until two rounds in a row find nothing new | Findings/fixes table |
+| M5 | Adversarial playtest | No new confirmed bugs | Playtest → verify → fix, repeated until two rounds in a row find nothing new. *Amended 2026-12-02 (user decision): tighter bar for phrasing misses, capped at round 9; closed at the cap with minor-only late rounds (see m5-findings.md).* | Findings/fixes table |
 | M6 | Release | Ready to ship | Full suite green; devlog; handoff; PR open | User OK → merge, tag `v3.2.0`, deploy, verify live |
 
 Later (not v1):

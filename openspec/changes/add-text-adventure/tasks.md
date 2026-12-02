@@ -53,7 +53,7 @@ Roadmap and milestone goals: `plans/10-text-adventure/roadmap.md`. A milestone i
 - [x] 5.3 Orchestrator verification against the spec (every scenario mapped to a test; partial ones closed), then post-mortem and local commit
 
 ## M6. Release
-- [ ] 6.1 Full suite green; screenshots
-- [ ] 6.2 Devlog and `plans/session-handoff.md` updated
-- [ ] 6.3 PR opened (not merged)
+- [x] 6.1 Full suite green; screenshots
+- [x] 6.2 Devlog and `plans/session-handoff.md` updated
+- [x] 6.3 PR opened (not merged)
 - [ ] 6.4 With the user's OK: merge, tag `v3.2.0`, deploy, verify live

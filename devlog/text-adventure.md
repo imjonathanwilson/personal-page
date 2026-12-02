@@ -110,3 +110,8 @@
 - Late rounds found only minor text and layout issues, no softlocks, crashes or wrong scores. Open backlog: rows 85 and 96, phrasings that miss while a clued phrasing works (`north west` as two words, `save game`, `swing mirror`, `enter gap`).
 - Closing spec audit: every scenario maps to a test. Four were only partly covered (corrupt autosave in the browser, puzzle-held exits in the dark, fuel over a played walkthrough, ids named in hook code); each now has a test shown to fail when the behaviour breaks.
 - Tests at close: 962 unit, Playwright 187 passed / 33 skipped, terminal-only 100 / 20, 100 seeds win at 150.
+
+## 2026-12-02 — M6 release candidate
+- The full suite and all four game checks were re-run on the final tree, on the branch that goes up as the PR.
+- Short screens: round 9 made the terminal sheet 72% of the screen height on any window 500px tall or less, so the prompt is in view on landscape phones. That applies to every terminal file. Screenshots of an ordinary file at 568×320, 844×390 and 1024×400 read fine and scroll.
+- The release waits for the site owner's OK: merge, tag `v3.2.0`, deploy, then a check on the live site and a real phone. Rollback is redeploying `v3.1.0`.
