@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:light": "LIGHT_CHECK=full vitest run lib/adventure/__tests__/lanternfall-light-invariant.test.ts --disableConsoleIntercept",
+    "check:phrasing": "PHRASING_CHECK=full PHRASING_REPORT=1 vitest run lib/adventure/__tests__/lanternfall-phrasing-invariant.test.ts --disableConsoleIntercept",
     "check:keepings": "KEEPING_CHECK=full vitest run lib/adventure/__tests__/lanternfall-keeping-invariant.test.ts --disableConsoleIntercept",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"

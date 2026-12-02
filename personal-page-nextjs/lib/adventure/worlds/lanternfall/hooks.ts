@@ -532,4 +532,6 @@ export const vocabulary: Record<string, string> = {
   ignite: 'kindle',
   relight: 'kindle',
   spin: 'turn',
+  bring: 'give',
+  name: 'say',
 }

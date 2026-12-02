@@ -16,7 +16,7 @@ const DIRECTION_WORDS: Record<string, Direction> = Object.assign(Object.create(n
 })
 
 /** Multi-word verb phrases, longest first. */
-const PHRASES: Array<{ words: string[]; verb: string }> = [
+export const PHRASES: Array<{ words: string[]; verb: string }> = [
   { words: ['pick', 'up'], verb: 'take' },
   { words: ['look', 'at'], verb: 'examine' },
   { words: ['turn', 'on'], verb: 'light' },
@@ -34,17 +34,17 @@ const PHRASES: Array<{ words: string[]; verb: string }> = [
 ]
 
 /** "turn lantern on", "switch it off", "blow the lantern out": the particle comes after the object. */
-const TRAILING_PARTICLES: Array<{ firsts: string[]; last: string; verb: string }> = [
+export const TRAILING_PARTICLES: Array<{ firsts: string[]; last: string; verb: string }> = [
   { firsts: ['turn', 'switch'], last: 'on', verb: 'light' },
   { firsts: ['turn', 'switch'], last: 'off', verb: 'extinguish' },
   { firsts: ['put', 'blow', 'snuff', 'douse', 'extinguish'], last: 'out', verb: 'extinguish' },
 ]
 
-const VERB_SYNONYMS: Record<string, string> = Object.assign(Object.create(null), {
+export const VERB_SYNONYMS: Record<string, string> = Object.assign(Object.create(null), {
   l: 'look',
   x: 'examine',
   i: 'inventory', inv: 'inventory',
-  get: 'take', grab: 'take',
+  get: 'take', grab: 'take', carry: 'take', fetch: 'take',
   z: 'wait',
   q: 'quit',
   speak: 'say', shout: 'say', yell: 'say',
@@ -69,7 +69,7 @@ export const KNOWN_VERBS = [
 /** Verbs that do not advance turns. */
 export const META_VERBS = ['score', 'save', 'restore', 'restart', 'quit', 'help', 'brief', 'verbose']
 
-const PREPOSITIONS = ['in', 'on', 'with', 'to', 'at', 'from', 'under'] as const
+export const PREPOSITIONS = ['in', 'on', 'with', 'to', 'at', 'from', 'under'] as const
 type Preposition = (typeof PREPOSITIONS)[number]
 
 const NEEDS_OBJECT: Record<string, string> = {
@@ -82,19 +82,23 @@ const NEEDS_OBJECT: Record<string, string> = {
 /** Verbs that take no object: any words after them are ignored. */
 const IGNORES_OBJECT = ['jump', 'listen', 'wait']
 
-const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
+export const TOKEN_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
   using: 'with', everything: 'all', into: 'in', inside: 'in', onto: 'on', around: 'to', through: 'to',
   beneath: 'under', behind: 'under',
 })
 /** Words the parser skips: articles, and "of" so that "coil of rope" and "take it out of the box" read plainly. */
-const FILLER_WORDS = ['the', 'a', 'an', 'of']
+export const FILLER_WORDS = ['the', 'a', 'an', 'of']
 /** Words that end a printed noun phrase when reading adjectives back out of the room and item text. */
-const PHRASE_BREAKS = ['the', 'a', 'an', 'some', '|']
+const PHRASE_BREAKS = ['the', 'a', 'an', 'some', 'of', '|']
 const SELF_WORDS = ['me', 'myself', 'self', 'yourself']
 const CLAUSE_WORDS = ['and', 'then']
 const TURN_LINKS = ['to', 'toward', 'towards']
 const TURN_NO_COMPASS = 'The mirror swings only to the four points of the compass: say which way, such as east.'
 const GROUND_WORDS = ['floor', 'ground']
+/** "take lantern off the peg", "take crank out of the cabinet": these words say "from" between two things. */
+export const REMOVAL_PARTICLES = ['off', 'out']
+/** Words that can come before or after an object without adding to it: "take the lantern up", "give away the rope", "put it back". */
+export const TRAILING_NOISE = ['off', 'out', 'up', 'down', 'away', 'aside', 'back']
 const SIMPLE_ONLY = 'I only understand one simple command at a time.'
 
 function tokenize(input: string): string[] {
@@ -107,6 +111,12 @@ function tokenize(input: string): string[] {
     .map((token) => TOKEN_ALIASES[token] ?? token)
 }
 
+/** A noun phrase ends where a particle starts: "the lantern down" and "the lantern down the stairs" both name the lantern. */
+function withoutParticles(words: string[]): string[] {
+  const at = words.findIndex((word, index) => index > 0 && TRAILING_NOISE.includes(word))
+  return at > 0 ? words.slice(0, at) : words
+}
+
 function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('')
   return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
@@ -114,8 +124,8 @@ function joinNames(names: string[]): string {
 
 type NounResult = { ok: true; id: ItemId } | { ok: false; message: string; candidates?: ItemId[] }
 
-/** Words printed in the current room: its text, its name and the lines for items lying in it. */
-function sceneryWords(state: GameState, world: WorldDef, scope: ItemId[]): Set<string> {
+/** Text printed in the current room: its text, its name, the lines for items lying in it and what those items say of themselves. */
+function sceneryTexts(state: GameState, world: WorldDef, scope: ItemId[]): string[] {
   const room = world.rooms[state.location]
   const description = typeof room.description === 'function' ? room.description(state) : room.description
   const texts = [room.name, description]
@@ -123,12 +133,39 @@ function sceneryWords(state: GameState, world: WorldDef, scope: ItemId[]): Set<s
     const item = world.items[itemId]
     if (item.initialText) texts.push(item.initialText)
     if (item.roomText) texts.push(item.roomText)
+    // A thing's own text prints its parts too ("its handle socket", "a wooden tag on it"): they are there, but only as parts.
+    texts.push(typeof item.description === 'function' ? item.description(state) : item.description)
   }
-  const words = new Set<string>()
-  for (const word of texts.join(' ').toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
-    if (word.length > 0) words.add(word)
+  return texts
+}
+
+/** The words of printed text, lower case, without punctuation. */
+function wordsOf(text: string): string[] {
+  return text.toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((word) => word.length > 0)
+}
+
+/** The phrase as the player typed it: "heap of stones" is echoed with its "of", which the parser skips. */
+function typedPhrase(phrase: string[], raw: string): string {
+  const typed = wordsOf(raw)
+  for (let start = 0; start < typed.length; start += 1) {
+    if (typed[start] !== phrase[0]) continue
+    const shown = [typed[start]]
+    let at = start + 1
+    for (const word of phrase.slice(1)) {
+      // "heap of stones", "shape of a flame": an "of" and the articles after it are echoed as they were typed.
+      const skipped: string[] = []
+      while (at < typed.length && FILLER_WORDS.includes(typed[at])) {
+        skipped.push(typed[at])
+        at += 1
+      }
+      if (skipped.includes('of')) shown.push(...skipped)
+      if (typed[at] !== word) break
+      shown.push(word)
+      at += 1
+    }
+    if (shown.filter((word) => !FILLER_WORDS.includes(word)).length === phrase.length) return shown.join(' ')
   }
-  return words
+  return phrase.join(' ')
 }
 
 function singular(word: string): string | null {
@@ -145,18 +182,23 @@ function failedNoun(
   if (SELF_WORDS.includes(head)) {
     return { ok: false, message: 'You look like someone who has been out in the cold too long.' }
   }
-  const shown = phrase.join(' ')
-  // A word that names a portable item is a thing you could carry, so it is simply not here. A word that
-  // names only a fixture elsewhere ("bench" is also in the Lens-Grinders' Shop) is scenery when this room prints it.
-  // An item that has been used up (it lies 'nowhere', like a rope tied for good) is still printed by the room, so
-  // its word is scenery too.
+  // The echo names the thing as typed, never the particles or prepositions that came with it ("lantern off" is the lantern).
+  const named = phrase.filter((word) => !TRAILING_NOISE.includes(word) && !PREPOSITIONS.includes(word as Preposition))
+  const shown = named.length === phrase.length ? typedPhrase(phrase, raw) : (named.length > 0 ? named : phrase).join(' ')
+  // A word that names a portable item is a thing you could carry, so it is simply not here.
+  // A word that names only a fixture elsewhere ("bench" is also in the Lens-Grinders' Shop) is scenery when this room
+  // prints it. An item that has been used up (it lies 'nowhere', like a rope tied for good) is still printed by the
+  // room, so its word is scenery too. A phrase the room prints whole ("green light", "bowl of rough glass") is
+  // scenery even when its last word also names something portable.
   const namesRealItem = Object.values(world.items).some(
     (item) => item.portable && item.nouns.includes(head) && state.items[item.id] !== 'nowhere',
   )
-  if (hasLight(state, world) && !namesRealItem) {
-    const words = sceneryWords(state, world, scope)
+  if (hasLight(state, world)) {
+    const texts = sceneryTexts(state, world, scope)
+    const words = new Set(texts.flatMap((text) => wordsOf(text)))
     const mentioned = words.has(head) || words.has(`${head}s`) || (singular(head) !== null && words.has(singular(head) as string))
-    if (mentioned) {
+    const printedWhole = named.length > 1 && texts.some((text) => ` ${wordsOf(text).filter((word) => !FILLER_WORDS.includes(word)).join(' ')} `.includes(` ${named.join(' ')} `))
+    if (printedWhole || (mentioned && !namesRealItem)) {
       const looking = ['examine', 'read', 'search', 'look'].includes(verb)
       return { ok: false, message: looking ? `You see nothing special about the ${shown}.` : `The ${shown} is just part of the scenery.` }
     }
@@ -168,14 +210,23 @@ function failedNoun(
  * The words printed just before an item's noun in its own text ("a small brass key", "the tall ivory candle"),
  * so the phrase the game prints can be typed back even when the world lists no such adjective. A lit light is "lit".
  */
-function printedModifiers(item: ItemDef, state: GameState): Set<string> {
+function printedModifiers(item: ItemDef, state: GameState, world: WorldDef): Set<string> {
   const description = typeof item.description === 'function' ? item.description(state) : item.description
+  const room = world.rooms[state.location]
+  const roomText = typeof room.description === 'function' ? room.description(state) : room.description
   const modifiers = new Set<string>()
   if (item.light && state.lit.includes(item.id)) {
     modifiers.add('lit')
     modifiers.add('burning')
   }
-  for (const text of [item.name, description, item.initialText ?? '', item.roomText ?? '']) {
+  // The thing's own text is read both ways. The room's text is read forwards only: "a woman of lamplight and patience"
+  // says what she is made of, but the words before a noun there belong to whatever the room is printing ("a soft green
+  // light" is the moths, "a bowl of rough glass" is the bowl), so they are the thing's adjectives only when the world
+  // lists them.
+  const texts: Array<[string, boolean]> = [
+    [item.name, false], [description, false], [item.initialText ?? '', false], [item.roomText ?? '', false], [roomText, true],
+  ]
+  for (const [text, forwardOnly] of texts) {
     const words = text
       .toLowerCase()
       .replace(/['\u2019]/g, '')
@@ -185,7 +236,7 @@ function printedModifiers(item: ItemDef, state: GameState): Set<string> {
       .filter((word) => word.length > 0)
     words.forEach((word, index) => {
       if (!item.nouns.includes(word)) return
-      for (let back = index - 1; back >= 0 && index - back <= 4 && !PHRASE_BREAKS.includes(words[back]); back -= 1) {
+      for (let back = index - 1; !forwardOnly && back >= 0 && index - back <= 4 && !PHRASE_BREAKS.includes(words[back]); back -= 1) {
         modifiers.add(words[back])
       }
       // "a crown of white metal", "a link of gold": what it is made of describes it too.
@@ -217,6 +268,11 @@ function resolveNoun(
   let candidates = matching(head, modifiers)
   const stem = singular(head)
   if (candidates.length === 0 && stem !== null) candidates = matching(stem, modifiers)
+  if (candidates.length > 0 && modifiers.length === 0) {
+    // "search glass" with the hand-glass in hand: glass is also the shards' adjective, so both are meant.
+    const described = scope.filter((itemId) => !candidates.includes(itemId) && world.items[itemId].adjectives?.includes(head))
+    candidates = [...candidates, ...described]
+  }
   if (candidates.length === 0) {
     // "ring great": the last word is an adjective of exactly what the player means.
     candidates = scope.filter((itemId) => {
@@ -237,9 +293,22 @@ function resolveNoun(
     candidates = scope.filter((itemId) => {
       const item = world.items[itemId]
       if (!wanted.some((noun) => item.nouns.includes(noun))) return false
-      const printed = printedModifiers(item, state)
+      const printed = printedModifiers(item, state, world)
       return modifiers.every((word) => item.adjectives?.includes(word) || item.nouns.includes(word) || printed.has(word))
     })
+  }
+  if (candidates.length === 0 && phrase.length >= 2) {
+    // "lantern of dented tin", "cage of dark iron": "of" is skipped, so the noun is followed by what it is made of.
+    for (let at = phrase.length - 2; at >= 0 && candidates.length === 0; at -= 1) {
+      const trailing = phrase.slice(at + 1)
+      candidates = scope.filter((itemId) => {
+        const item = world.items[itemId]
+        if (!item.nouns.includes(phrase[at])) return false
+        const printed = printedModifiers(item, state, world)
+        const known = (word: string): boolean => item.adjectives?.includes(word) || item.nouns.includes(word) || printed.has(word)
+        return phrase.slice(0, at).every(known) && trailing.every(known)
+      })
+    }
   }
   if (candidates.length === 0) return failedNoun(phrase, verb, tokens, raw, state, world, scope)
   if (candidates.length > 1) {
@@ -264,10 +333,14 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   let tokens = tokenize(raw)
   if (tokens.length === 0) return { ok: false, message: 'I beg your pardon?' }
 
-  // "pick lantern up" is "take lantern".
-  if (tokens.length > 2 && tokens[0] === 'pick' && tokens[tokens.length - 1] === 'up') {
-    tokens = ['take', ...tokens.slice(1, -1)]
-  }
+  // "pick lantern up" is "take lantern", "fill the lantern up" is "fill the lantern", "pick the lantern up off the peg" is
+  // "take lantern off the peg": the particle can follow the object.
+  // The "up" ends the object: nothing after it, or a joiner ("off the peg", "out of the cabinet", "into the vat").
+  const upAt = tokens.findIndex(
+    (token, index) => index >= 2 && token === 'up' && (index === tokens.length - 1 || [...PREPOSITIONS, ...REMOVAL_PARTICLES].includes(tokens[index + 1])),
+  )
+  const lifted = upAt > 0 ? PHRASES.find((entry) => entry.words[0] === tokens[0] && entry.words[1] === 'up') : undefined
+  if (lifted) tokens = [lifted.verb, ...tokens.slice(1, upAt), ...tokens.slice(upAt + 1)]
 
   // "set the lantern down" is "put the lantern down".
   if (tokens.length > 2 && tokens[0] === 'set' && tokens[tokens.length - 1] === 'down') {
@@ -356,18 +429,25 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     rest = objectWords
   }
 
-  // "put lantern down", "put lantern on the floor" and "drop lantern on the ground" are all "drop lantern".
+  // "put lantern down", "put it back", "put lantern on the floor" and "drop lantern on the ground" are all "drop lantern".
   if ((verb === 'put' || verb === 'drop') && rest.length > 1) {
     const last = rest[rest.length - 1]
-    const beforeLast = rest[rest.length - 2]
-    if (last === 'down' || last === 'here') {
+    // "put a light on the floor of the choir": whatever follows the floor only says where.
+    const groundAt = rest.findIndex((token, index) => index >= 2 && GROUND_WORDS.includes(token) && ['on', 'in'].includes(rest[index - 1]))
+    if (last === 'down' || last === 'here' || last === 'back') {
       rest = rest.slice(0, -1)
       verb = 'drop'
-    } else if (GROUND_WORDS.includes(last) && (beforeLast === 'on' || beforeLast === 'onto' || beforeLast === 'in') && rest.length > 2) {
-      rest = rest.slice(0, -2)
+    } else if (groundAt >= 0) {
+      rest = rest.slice(0, groundAt - 1)
       verb = 'drop'
     }
   }
+
+  // "take up the lantern", "give away the rope": a particle between the verb and the object adds nothing.
+  if (rest.length > 1 && TRAILING_NOISE.includes(rest[0])) rest = rest.slice(1)
+
+  // "carry the lantern in": the way in is where you are, so it only says where the thing goes with you.
+  if (verb === 'take' && rest.length > 1 && rest[rest.length - 1] === 'in') rest = rest.slice(0, -1)
 
   // "give the shade the lantern" has the recipient first: find the split where both halves name something.
   if (verb === 'give' && rest.length >= 2 && !rest.some((token) => PREPOSITIONS.includes(token as Preposition))) {
@@ -413,8 +493,8 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
   }
 
   // "take lantern off the peg" and "take crank out of the cabinet" are "take lantern from peg".
-  if ((verb === 'take' || verb === 'move') && rest.length > 2) {
-    rest = rest.map((token, index) => (index > 0 && index < rest.length - 1 && (token === 'off' || token === 'out') ? 'from' : token))
+  if (rest.length > 2) {
+    rest = rest.map((token, index) => (index > 0 && index < rest.length - 1 && REMOVAL_PARTICLES.includes(token) ? 'from' : token))
   }
 
   // Split "<direct> <preposition> <indirect>".
@@ -425,10 +505,16 @@ export function parse(input: string, state: GameState, world: WorldDef): ParseRe
     directPhrase = rest.slice(0, splitAt)
     indirectPhrase = rest.slice(splitAt + 1)
     command.preposition = rest[splitAt] as Preposition
+    // "take the lantern down from the peg": a particle after either object adds nothing.
+    directPhrase = withoutParticles(directPhrase)
+    indirectPhrase = withoutParticles(indirectPhrase)
     if (directPhrase.length === 0) {
       return asking(missingObject(verb), tokens.slice(0, restStart), tokens.slice(restStart))
     }
     if (indirectPhrase.length === 0) return asking(missingObject(verb), tokens, [])
+  } else {
+    // "take the lantern up", "pour the lantern out": a particle after the object adds nothing.
+    directPhrase = withoutParticles(directPhrase)
   }
 
   const scope = itemsInScope(state, world)

@@ -277,7 +277,7 @@ export const ITEM_TEXT: Record<
   }
 > = {
   lantern: {
-    nouns: ['lantern'],
+    nouns: ['lantern', 'light', 'flame'],
     adjectives: ['storm'],
     description:
       'A sturdy storm lantern of dented tin and thick glass, with a wick the width of your thumb and a handle worn smooth by other hands. A small brass wheel trims the flame.',
@@ -285,7 +285,7 @@ export const ITEM_TEXT: Record<
   },
   brass_key: {
     nouns: ['key'],
-    adjectives: ['brass'],
+    adjectives: ['brass', 'spare'],
     description: 'A small brass key, bright where thumbs have rubbed it. The bow is cut in the shape of a flame.',
     initialText: 'A small brass key lies in the hollow under the stone.',
   },
@@ -320,7 +320,7 @@ export const ITEM_TEXT: Record<
   },
   tallow_vat: {
     nouns: ['vat', 'wax'],
-    adjectives: ['tallow'],
+    adjectives: ['tallow', 'soft'],
     description:
       'A stone vat as wide as a cart, still full of soft pale tallow that smells of summer and candle shops. It never seems to run low. A lantern could be filled here.',
     roomText: '',
@@ -333,7 +333,7 @@ export const ITEM_TEXT: Record<
     readable: 'SHAFT',
   },
   tallow_candle: {
-    nouns: ['candle'],
+    nouns: ['candle', 'light', 'flame'],
     adjectives: ['tallow'],
     description: 'A plain tallow candle, yellow and a little crooked. It will burn for a short while, and afterwards there will be a puddle.',
     initialText: 'A tallow candle lies on a shelf, a spare for somebody.',
@@ -487,15 +487,15 @@ export const ITEM_TEXT: Record<
     description: 'A stout iron ring set in the rock at the shaft rim. A frayed end of rope is still knotted through it, so something once hung from here.',
   },
   shade: {
-    nouns: ['shade', 'ghost', 'woman', 'wickmaster'],
+    nouns: ['shade', 'ghost', 'woman', 'wickmaster', 'her'],
     roomText: '',
-    adjectives: ['wickmasters', 'wickmaster'],
+    adjectives: ['wickmasters', 'wickmaster', 'old'],
     description:
       'A woman made of lamplight and patience, with a wickmaster\'s apron and her hands cupped around nothing. She looks at what you carry. She seems to be waiting for a flame.',
   },
   shrine_lamp: {
     nouns: ['lamp', 'words', 'stone', 'inscription'],
-    adjectives: ['shrine'],
+    adjectives: ['shrine', 'empty', 'small', 'burning'],
     roomText: '',
     description: 'A small bronze shrine lamp in the wall bracket, its bowl empty and dry. Words are cut in the stone beneath it.',
     readable: 'A FLAME KEPT IS A PROMISE KEPT.',
