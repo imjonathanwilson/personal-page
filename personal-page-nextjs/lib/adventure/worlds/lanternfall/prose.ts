@@ -575,7 +575,7 @@ export const MESSAGES = {
   hoodCovered: 'The moths lie too thick over it. You would have to get through a blanket of wings.',
   hoodFree: 'With the moths gone, the hood lies bare on the floor, soft as breath.',
   iceMelts:
-    'You hold the lantern close and wait. The ice goes cloudy, then wet, then slumps into a shallow pool, and a rime crown lies in the hollow where it stood.',
+    'You hold the flame close and wait. The ice goes cloudy, then wet, then slumps into a shallow pool, and a rime crown lies in the hollow where it stood.',
   iceNeedsFlame: 'The ice is not impressed. It wants a lit flame and a steady hand.',
   wheelTurns:
     'The wheel groans, then turns. Far below, water begins to pour away, and the whole Mere drops a body-length down the walls.',

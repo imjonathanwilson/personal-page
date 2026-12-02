@@ -42,6 +42,7 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
   const logContentRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  const consoleRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
   const [manualOpen, setManualOpen] = useState(false);
 
@@ -145,6 +146,36 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
     return () => {
       input.removeEventListener("focus", keepInputVisible);
       viewport?.removeEventListener("resize", keepInputVisible);
+    };
+  }, []);
+
+  // Keyboard focus can fall to BODY while the game is open: a restored terminal (its console was
+  // hidden), or text selected in the log. Typing then went nowhere, and Escape closed the game.
+  // A printable key pressed with focus on BODY goes to the input, and a console that becomes
+  // visible again takes focus back.
+  useEffect(() => {
+    const input = inputRef.current;
+    const consoleElement = consoleRef.current;
+    if (!input || !consoleElement) return;
+    const visible = () => consoleElement.getClientRects().length > 0;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.length !== 1 || document.activeElement !== document.body) return;
+      if (visible()) input.focus();
+    };
+    let wasVisible = visible();
+    const onResize = () => {
+      const nowVisible = visible();
+      if (nowVisible && !wasVisible && document.activeElement === document.body) input.focus();
+      wasVisible = nowVisible;
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
+    observer?.observe(consoleElement);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      observer?.disconnect();
     };
   }, []);
 
@@ -259,6 +290,7 @@ export default function GameConsole({ onExit }: { onExit: () => void }) {
   return (
     <>
       <div
+        ref={consoleRef}
         className={styles.console}
         data-testid="adventure-console"
         onClick={() => {

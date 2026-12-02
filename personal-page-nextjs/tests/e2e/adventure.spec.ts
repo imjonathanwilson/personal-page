@@ -528,6 +528,27 @@ test.describe('lanternfall', () => {
     }).toBeLessThanOrEqual(1)
   })
 
+  test('keystrokes reach the input after the terminal is restored or text in the log is selected', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'the restore button and word selection are desktop gestures; the mobile terminal is a sheet')
+    await openGame(page)
+    // Minimize and restore: the console was hidden, so focus fell to BODY.
+    await page.getByTestId('terminal-minimize').click()
+    await page.getByTestId('terminal-restore').click()
+    await expect(input(page)).toBeFocused()
+    await page.keyboard.type('look')
+    await expect(input(page)).toHaveValue('look')
+    await input(page).fill('')
+    // Selecting text in the log leaves focus on BODY; the next printable key goes to the input.
+    await output(page).getByText('LANTERNFALL').first().dblclick()
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+    await page.keyboard.type('xyz')
+    await expect(input(page)).toHaveValue('xyz')
+    // Escape with the input focused is typing, so it does not close the game.
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('adventure-console')).toBeVisible()
+  })
+
   test('the fsn tree still lists the game as a project file', async () => {
     test.skip(TERMINAL_ONLY, 'tree data is build independent; checked once')
     const node = findNode(GAME_PATH)
