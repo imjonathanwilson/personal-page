@@ -633,6 +633,127 @@ test.describe('lanternfall', () => {
     })
   }
 
+  // The game plays in a centered, draggable window on desktop; the phone keeps its bottom sheet.
+  const panel = (page: Page) => page.getByTestId('terminal-panel')
+  const panelBox = async (page: Page) => (await panel(page).boundingBox())!
+
+  // Presses the title bar away from its buttons, drags by the given offset and releases
+  async function dragTitleBar(page: Page, deltaX: number, deltaY: number) {
+    const box = await panelBox(page)
+    const grabX = box.x + box.width * 0.6
+    const grabY = box.y + 18
+    await page.mouse.move(grabX, grabY)
+    await page.mouse.down()
+    await page.mouse.move(grabX + deltaX, grabY + deltaY, { steps: 5 })
+    await page.mouse.up()
+  }
+
+  test('on desktop the game opens in a large window at the center of the screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'desktop layout')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openGame(page)
+    await expect(panel(page)).toHaveAttribute('data-floating', 'true')
+    const box = await panelBox(page)
+    expect(box.width).toBeGreaterThan(600)
+    expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThan(128)
+    expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThan(80)
+    await expect(input(page)).toBeVisible()
+  })
+
+  test('the game window drags by its title bar', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'no dragging on mobile')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openGame(page)
+    const start = await panelBox(page)
+    await dragTitleBar(page, -150, 60)
+    const moved = await panelBox(page)
+    expect(Math.round(moved.x)).toBe(Math.round(start.x - 150))
+    expect(Math.round(moved.y)).toBe(Math.round(start.y + 60))
+    expect(Math.round(moved.width)).toBe(Math.round(start.width))
+    expect(Math.round(moved.height)).toBe(Math.round(start.height))
+    await expect(panel(page)).toHaveAttribute('data-floating', 'true')
+    // the game still takes input at the new spot
+    await send(page, 'look')
+  })
+
+  test('a dragged game window is pulled back inside the viewport when the window shrinks', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'no dragging on mobile')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openGame(page)
+    // far past the bottom-right corner, so the drag itself clamps the window flush with it
+    await dragTitleBar(page, 2000, 2000)
+    const corner = await panelBox(page)
+    expect(Math.round(corner.x + corner.width)).toBe(1280)
+    expect(Math.round(corner.y + corner.height)).toBe(800)
+
+    await page.setViewportSize({ width: 1000, height: 700 })
+    await expect
+      .poll(async () => {
+        const box = await panelBox(page)
+        return [Math.round(box.x + box.width), Math.round(box.y + box.height)]
+      })
+      .toEqual([1000, 700])
+    const clamped = await panelBox(page)
+    expect(clamped.x).toBeGreaterThanOrEqual(-1)
+    expect(clamped.y).toBeGreaterThanOrEqual(-1)
+  })
+
+  test('minimize and restore still work after the game window was dragged', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'no dragging on mobile')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openGame(page)
+    await dragTitleBar(page, -120, 40)
+    const dragged = await panelBox(page)
+
+    await page.getByTestId('terminal-minimize').click()
+    await expect(panel(page)).toHaveAttribute('data-minimized', 'true')
+    const minimized = await panelBox(page)
+    expect(minimized.height).toBeLessThan(80)
+    expect(Math.round(minimized.x)).toBe(Math.round(dragged.x))
+    expect(Math.round(minimized.y)).toBe(Math.round(dragged.y))
+
+    await page.getByTestId('terminal-restore').click()
+    await expect(panel(page)).toHaveAttribute('data-minimized', 'false')
+    const restored = await panelBox(page)
+    expect(Math.round(restored.x)).toBe(Math.round(dragged.x))
+    expect(Math.round(restored.y)).toBe(Math.round(dragged.y))
+    await expect(input(page)).toBeVisible()
+  })
+
+  test('closing the game puts the terminal back in its right-hand dock', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'no dragging on mobile')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openGame(page)
+    await dragTitleBar(page, -200, 30)
+
+    await input(page).fill('quit')
+    await input(page).press('Enter')
+    await expect(page.getByTestId('adventure-console')).toHaveCount(0)
+    await expect(panel(page)).toHaveAttribute('data-floating', 'false')
+    const docked = await panelBox(page)
+    expect(Math.round(docked.x + docked.width)).toBe(1280 - 24)
+    expect(Math.round(docked.y)).toBe(24)
+    expect(docked.width).toBeLessThan(500)
+    expect(docked.height).toBeGreaterThan(800 * 0.5)
+  })
+
+  test('on a phone the game keeps the bottom sheet and the title bar does not drag', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'phone layout')
+    await openGame(page)
+    await ensureTerminalOpen(page)
+    await expect(panel(page)).toHaveAttribute('data-floating', 'false')
+    const start = await panelBox(page)
+    const viewport = page.viewportSize()!
+    expect(Math.round(start.x)).toBe(0)
+    expect(Math.round(start.y + start.height)).toBe(viewport.height)
+    // a mouse drag stands in for the touch: the layout must ignore it either way
+    await dragTitleBar(page, 80, -120)
+    const after = await panelBox(page)
+    expect(Math.round(after.x)).toBe(Math.round(start.x))
+    expect(Math.round(after.y)).toBe(Math.round(start.y))
+    await expect(panel(page)).toHaveAttribute('data-floating', 'false')
+  })
+
   test('the fsn tree still lists the game as a project file', async () => {
     test.skip(TERMINAL_ONLY, 'tree data is build independent; checked once')
     const node = findNode(GAME_PATH)

@@ -86,6 +86,11 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* A floating terminal (the game window, or a dragged one) leaves the dock empty, so run to the right edge */
+:global(body:has([data-testid='terminal-panel'][data-floating='true'])) .overview {
+  right: 0;
+}
+
 @media (max-width: 768px), (max-height: 500px), (orientation: portrait) {
   .overview {
     display: none;

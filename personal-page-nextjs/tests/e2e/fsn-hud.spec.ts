@@ -225,6 +225,22 @@ test.describe('fsn HUD', () => {
     const box = await page.getByTestId('terminal-panel').boundingBox()
     expect(box?.height).toBeGreaterThan(640 * 0.5)
     expect(box?.width).toBeLessThan(1024 * 0.9)
+    await expect(page.getByTestId('terminal-panel')).toHaveAttribute('data-floating', 'false')
+  })
+
+  test('desktop: the game opens as a centered floating window', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(Boolean(isMobile), 'desktop only')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.evaluate(() => window.__fsn?.openFile('/projects/lanternfall'))
+    const panel = page.getByTestId('terminal-panel')
+    await expect(panel).toHaveAttribute('data-floating', 'true')
+    const box = (await panel.boundingBox())!
+    expect(box.width).toBeGreaterThan(600)
+    expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThan(128)
+    expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThan(80)
   })
 })
 
