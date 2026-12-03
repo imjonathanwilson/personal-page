@@ -290,6 +290,30 @@ test.describe('lanternfall', () => {
     expect((await readScore(page)).turns).toBe(turns)
   })
 
+  test('the red window button closes the game, keeps progress, and docks the terminal again', async ({ page }, testInfo) => {
+    // Phones close a file by dropping the bottom sheet (the existing mobile behaviour), so the open-panel checks are desktop only
+    const isMobileProject = testInfo.project.name === 'mobile'
+    await openGame(page)
+    await send(page, 'w')
+    const { turns } = await readScore(page)
+
+    await page.getByTestId('terminal-close').click()
+    await expect(page.getByTestId('adventure-console')).toHaveCount(0)
+    await expect(page.getByTestId('terminal-panel')).toHaveAttribute('data-floating', 'false')
+    await expect(page.getByTestId('terminal-panel')).toHaveAttribute('data-minimized', String(isMobileProject))
+
+    await reopenGame(page)
+    expect((await readScore(page)).turns).toBe(turns)
+
+    if (!isMobileProject) {
+      // With nothing open, the red button minimizes the terminal instead
+      await page.getByTestId('terminal-close').click()
+      await expect(page.getByTestId('terminal-panel')).toHaveAttribute('data-minimized', 'false')
+      await page.getByTestId('terminal-close').click()
+      await expect(page.getByTestId('terminal-panel')).toHaveAttribute('data-minimized', 'true')
+    }
+  })
+
   test('a reload resumes the autosave', async ({ page }) => {
     await openGame(page)
     await send(page, 'look')
