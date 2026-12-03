@@ -293,6 +293,12 @@ When writing tests, prioritize integration testing over heavily mocked unit test
 
 Remember: The goal is to catch real bugs that affect users, not to achieve artificial test coverage metrics.
 
+Extend existing tests before writing new ones:
+- Before adding a test, search for one that already covers the same subject. If it sets up the same state, add your case to it: a new row in its `test.each` table, a new assertion, or a new test in its `describe` block.
+- Create a new test file only for a subject that has no file yet. Name files by subject (parser, save, puzzles), never by when the test was written (round-5, gaps, followups).
+- Put shared setup in the existing helper modules. Don't copy setup between tests.
+- A regression test goes into the subject's file. Cite the bug or ledger row in the test name if useful.
+
 Always use a virtual environment, either create one if it isn't present, or remember to activate it, it's probably in ./env or ./venv
 
 Check the web for the documentation for how SDKs actually work instead of trying to directly recall everything. Always check the docs before you use a library.

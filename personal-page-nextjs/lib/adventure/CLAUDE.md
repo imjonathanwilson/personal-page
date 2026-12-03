@@ -7,6 +7,7 @@ Lanternfall is an original text adventure that plays in the site's terminal pane
 - `lib/adventure/worlds/lanternfall/`:
   - `data.ts` holds the structure (rooms, exits, items, points). It is GENERATED, so never hand-edit it. Edit `plans/10-text-adventure/world-design.json`, then run `python3 ../plans/10-text-adventure/tools/gen_skeleton.py <design.json> <data.ts> <walkthrough.txt>`.
   - `prose.ts` holds the text, `hooks.ts` the puzzle logic, and `walkthrough.txt` the golden path to 150/150.
+- `lib/adventure/__tests__/`: tests are named by subject. Engine and fixture worlds: `parser`, `engine`, `verbs`, `save`, `determinism`, `respawn`, `hooks`, `walkthrough`. Lanternfall: `lanternfall-commands` (what the player can type), `lanternfall-puzzles` (puzzle and hook behaviour by puzzle), `lanternfall-light` (light, dark and falls), `lanternfall-text` (text follows state), `lanternfall-lint` (world data). `lanternfall-support.ts` and `helpers.ts` hold the shared setup (`litAt`, `startAt`, `say`, `stateBefore`, `lanternLeftBehind`). A regression test goes into its subject's file with the ledger number in the name, never into a new file named for a round.
 - `app/components/AdventureConsole/`: the React console, the manual window and autosave. `app/components/windowing/` has the shared window-dragging hook.
 - The design rules live in `plans/10-text-adventure/world.md`, including its numbered amendments, which are binding. The playtest ledger is `plans/10-text-adventure/m5-findings.md`, and the dev diary is `devlog/text-adventure.md`.
 

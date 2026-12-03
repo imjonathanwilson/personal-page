@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseTranscript, runTranscript } from '../index.ts'
 import { WALKTHROUGH_COMMANDS, newEngine } from './helpers.ts'
+import * as lanternfall from './lanternfall-support.ts'
 
 const walkthroughPath = fileURLToPath(new URL('../worlds/slice/walkthrough.txt', import.meta.url))
 const walkthroughText = readFileSync(walkthroughPath, 'utf8')
@@ -92,6 +93,44 @@ describe('slice golden walkthrough', () => {
       const run = runTranscript(engine, seed, parseTranscript(walkthroughText))
       expect(run.failures, `seed ${seed}`).toEqual([])
       expect(run.state.ended, `seed ${seed}`).toBe('won')
+    }
+  })
+})
+
+describe('lanternfall golden walkthrough', () => {
+  const engine = lanternfall.newLanternfall()
+
+  it('has the 120 designed commands', () => {
+    expect(lanternfall.WALKTHROUGH_COMMANDS).toHaveLength(120)
+  })
+
+  it('wins with 150 points for seeds 1..100', () => {
+    for (let seed = 1; seed <= 100; seed += 1) {
+      const run = runTranscript(engine, seed, lanternfall.WALKTHROUGH_STEPS)
+      expect(run.failures, `seed ${seed}`).toEqual([])
+      expect(run.state.ended, `seed ${seed} ended`).toBe('won')
+      expect(run.state.score, `seed ${seed} score`).toBe(150)
+    }
+  })
+
+  it('never runs the lantern dry and ends with at least a 25% fuel margin, for seeds 1..5', () => {
+    for (let seed = 1; seed <= 5; seed += 1) {
+      let state = engine.start(seed).state
+      let litTurnsUsed = 0
+      let lowestFuel = state.fuel.lantern
+      for (const command of lanternfall.WALKTHROUGH_COMMANDS) {
+        const before = state.fuel.lantern
+        state = engine.step(state, command).state
+        // a refill at the vat raises the fuel; only the turns actually burned count as used
+        if (state.fuel.lantern < before) litTurnsUsed += before - state.fuel.lantern
+        lowestFuel = Math.min(lowestFuel, state.fuel.lantern)
+        expect(state.fuel.lantern, `seed ${seed} after "${command}"`).toBeGreaterThan(0)
+      }
+      expect(state.ended, `seed ${seed}`).toBe('won')
+      expect(litTurnsUsed, `seed ${seed} lit turns`).toBeGreaterThan(0)
+      expect(lowestFuel, `seed ${seed} lowest fuel`).toBeGreaterThan(0)
+      expect(state.fuel.lantern, `seed ${seed} final fuel`).toBeGreaterThanOrEqual(0.25 * litTurnsUsed)
+      expect(state.fuel.lantern, `seed ${seed} final fuel vs commands`).toBeGreaterThanOrEqual(0.25 * lanternfall.WALKTHROUGH_COMMANDS.length)
     }
   })
 })
