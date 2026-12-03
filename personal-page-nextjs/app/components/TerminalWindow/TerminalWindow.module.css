@@ -22,12 +22,39 @@
   pointer-events: auto;
 }
 
+/* A floating terminal sits free of the right-hand dock: the game's centered window, or a window that was
+   dragged. Above the header, keyboard hints and menu bar (4) but below their open menus (10+) and the manual (100). */
+.floating {
+  right: auto;
+  z-index: 5;
+}
+
+/* The game window: centered by its own size (not a transform), so minimizing it to a header keeps the title bar put. */
+.game {
+  --game-width: min(760px, 92vw);
+  --game-height: min(640px, 86dvh);
+  top: calc((100dvh - var(--game-height)) / 2);
+  left: calc((100vw - var(--game-width)) / 2);
+  width: var(--game-width);
+  height: var(--game-height);
+}
+
 .minimized {
   height: auto;
 }
 
 .minimized .body {
   display: none;
+}
+
+.headerDraggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.headerDraggable:active {
+  cursor: grabbing;
 }
 
 .headerMinimized {

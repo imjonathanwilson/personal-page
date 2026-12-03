@@ -76,11 +76,14 @@ const NO_RESERVES: Reserves = {
   bottom: VIEW_MARGIN,
 }
 
-// Every DOM overlay that covers the scene: anything marked data-fsn-reserve, the terminal panel,
+const TERMINAL_SELECTOR = '[data-testid="terminal-panel"]'
+
+// Every DOM overlay that covers the scene: anything marked data-fsn-reserve, the terminal panel
+// (unless it floats free of the dock, like the game window, which the scene simply stays behind),
 // and (until the breadcrumb's container is marked) the breadcrumb's container.
 function reserveElements(): HTMLElement[] {
   const elements = new Set<HTMLElement>(
-    document.querySelectorAll<HTMLElement>('[data-fsn-reserve], [data-testid="terminal-panel"]'),
+    document.querySelectorAll<HTMLElement>(`[data-fsn-reserve], ${TERMINAL_SELECTOR}:not([data-floating="true"])`),
   )
   const breadcrumb = document.querySelector('[data-testid="fsn-breadcrumb"]')?.parentElement
   if (breadcrumb) elements.add(breadcrumb)
@@ -336,9 +339,16 @@ export default function CameraRig({ layout }: { layout: Layout }) {
     const frame = requestAnimationFrame(update)
     const observer = new ResizeObserver(update)
     reserveElements().forEach((element) => observer.observe(element))
+    // The terminal can float or dock again without changing size (dragging the docked panel), so also
+    // re-measure when its data-floating attribute flips.
+    const mutationObserver = new MutationObserver(update)
+    document
+      .querySelectorAll(TERMINAL_SELECTOR)
+      .forEach((element) => mutationObserver.observe(element, { attributes: true, attributeFilter: ['data-floating'] }))
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
+      mutationObserver.disconnect()
     }
   }, [terminalMinimized, isMobile, size.width, size.height, currentPath])
 

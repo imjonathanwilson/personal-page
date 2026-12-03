@@ -8,9 +8,10 @@ import styles from './FsnFileInfo.module.css'
 
 const CARD_OFFSET = 18
 
-// Right edge of the area the scene is visible in: the terminal's left edge when it is a side panel
+// Right edge of the area the scene is visible in: the terminal's left edge when it is a docked side panel
+// (a floating terminal sits over the scene, which does not make room for it)
 function freeRight(): number {
-  const panel = document.querySelector('[data-testid="terminal-panel"]')?.getBoundingClientRect()
+  const panel = document.querySelector('[data-testid="terminal-panel"]:not([data-floating="true"])')?.getBoundingClientRect()
   const isSidePanel =
     panel && panel.width > 0 && panel.width < 0.9 * window.innerWidth && panel.height > 0.5 * window.innerHeight
   return isSidePanel ? panel.left : window.innerWidth

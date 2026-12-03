@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MOBILE_QUERY, useIsMobile } from "../../FsnScene/useIsMobile";
+import { useIsMobile } from "../../FsnScene/useIsMobile";
+import { useDraggableWindow } from "../../windowing/useDraggableWindow";
 import { readManualPage, writeManualPage } from "../adventureStorage";
 import { MANUAL_PAGES } from "./manualPages";
 import type { ManualBlock } from "./manualPages";
@@ -138,13 +131,8 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
   const [pageIndex, setPageIndex] = useState(initialPageIndex);
   const [showContents, setShowContents] = useState(false);
   const [shaded, setShaded] = useState(false);
-  const [position, setPosition] = useState<{
-    left: number;
-    top: number;
-  } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ offsetX: number; offsetY: number } | null>(null);
   const lastIndex = MANUAL_PAGES.length - 1;
   const page = MANUAL_PAGES[pageIndex];
   // A rolled-up window shows only its title bar: its pages are not mounted, so the keys must not turn them.
@@ -238,74 +226,9 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
     return () => dialog.removeEventListener("keydown", onKeyDown);
   }, [onClose, showContents, rolledUp, lastIndex]);
 
-  // Keep a dragged window on screen after a resize or when it unrolls. The phone layout fills the screen and
-  // ignores the saved position, so measuring it then would clamp the position to the corner for good.
-  useLayoutEffect(() => {
-    if (!position || isMobile) return;
-    const clampIntoViewport = () => {
-      const dialog = dialogRef.current;
-      // The resize event can land before React learns the layout became the phone one.
-      if (!dialog || window.matchMedia(MOBILE_QUERY).matches) return;
-      const rect = dialog.getBoundingClientRect();
-      const left = Math.max(
-        0,
-        Math.min(position.left, window.innerWidth - rect.width),
-      );
-      const top = Math.max(
-        0,
-        Math.min(position.top, window.innerHeight - rect.height),
-      );
-      if (left !== position.left || top !== position.top)
-        setPosition({ left, top });
-    };
-    clampIntoViewport();
-    window.addEventListener("resize", clampIntoViewport);
-    return () => window.removeEventListener("resize", clampIntoViewport);
-  }, [position, shaded, isMobile]);
-
-  const onTitlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (isMobile || event.button !== 0) return;
-    if (event.target instanceof HTMLElement && event.target.closest("button"))
-      return;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    dragRef.current = {
-      offsetX: event.clientX - rect.left,
-      offsetY: event.clientY - rect.top,
-    };
-    setPosition({ left: rect.left, top: rect.top });
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const onTitlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    const dialog = dialogRef.current;
-    if (!drag || !dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    setPosition({
-      left: Math.max(
-        0,
-        Math.min(event.clientX - drag.offsetX, window.innerWidth - rect.width),
-      ),
-      top: Math.max(
-        0,
-        Math.min(
-          event.clientY - drag.offsetY,
-          window.innerHeight - rect.height,
-        ),
-      ),
-    });
-  };
-
-  const endDrag = () => {
-    dragRef.current = null;
-  };
-
-  const dialogStyle =
-    position && !isMobile
-      ? { left: position.left, top: position.top, transform: "none" }
-      : undefined;
+  const { style: dialogStyle, titleBarProps } = useDraggableWindow(dialogRef, {
+    disabled: isMobile,
+  });
 
   return createPortal(
     <div
@@ -331,10 +254,7 @@ export default function ManualWindow({ onClose }: { onClose: () => void }) {
       >
         <div
           className={styles.titleBar}
-          onPointerDown={onTitlePointerDown}
-          onPointerMove={onTitlePointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
+          {...titleBarProps}
         >
           <h1
             id="manual-title"
