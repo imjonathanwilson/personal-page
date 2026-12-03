@@ -13,7 +13,7 @@ interface TerminalWindowProps {
 }
 
 export default function TerminalWindow({ children }: TerminalWindowProps) {
-  const { terminalMinimized, setTerminalMinimized, openFilePath } = useFsn()
+  const { terminalMinimized, setTerminalMinimized, openFilePath, closeFile } = useFsn()
   const isMobile = useIsMobile()
   const terminalRef = useRef<HTMLDivElement>(null)
   const gameOpen = Boolean(openFilePath && findNode(openFilePath)?.program === 'adventure')
@@ -47,6 +47,8 @@ export default function TerminalWindow({ children }: TerminalWindowProps) {
         minimized={terminalMinimized}
         draggable={!isMobile}
         dragProps={titleBarProps}
+        // Red closes the open file (the game autosaves); with nothing open there is nothing to close, so it minimizes.
+        onClose={() => (openFilePath ? closeFile() : setTerminalMinimized(true))}
         onMinimize={() => setTerminalMinimized(true)}
         onRestore={() => setTerminalMinimized(false)}
       />

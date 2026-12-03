@@ -145,6 +145,7 @@
   }
 
   /* 36px hit box around the small visual dot */
+  .buttonRed,
   .buttonYellow {
     display: grid;
     place-items: center;
@@ -154,12 +155,17 @@
     background: none;
   }
 
+  .buttonRed::before,
   .buttonYellow::before {
     content: '';
     width: 10px;
     height: 10px;
     border-radius: 50%;
     background-color: var(--color-yellow);
+  }
+
+  .buttonRed::before {
+    background-color: var(--color-red);
   }
 
   .restore {

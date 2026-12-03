@@ -18,11 +18,12 @@ interface TerminalHeaderProps {
   minimized: boolean
   draggable: boolean
   dragProps: DragProps
+  onClose: () => void
   onMinimize: () => void
   onRestore: () => void
 }
 
-export default function TerminalHeader({ minimized, draggable, dragProps, onMinimize, onRestore }: TerminalHeaderProps) {
+export default function TerminalHeader({ minimized, draggable, dragProps, onClose, onMinimize, onRestore }: TerminalHeaderProps) {
   const pressRef = useRef<{ x: number; y: number; moved: boolean } | null>(null)
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
@@ -52,7 +53,16 @@ export default function TerminalHeader({ minimized, draggable, dragProps, onMini
       onClick={handleClick}
     >
       <div className={styles.controls}>
-        <div className={`${styles.button} ${styles.buttonRed}`} />
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonRed}`}
+          data-testid="terminal-close"
+          aria-label="Close"
+          onClick={(event) => {
+            event.stopPropagation()
+            onClose()
+          }}
+        />
         <button
           type="button"
           className={`${styles.button} ${styles.buttonYellow}`}
