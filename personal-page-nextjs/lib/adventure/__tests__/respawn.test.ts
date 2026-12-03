@@ -3,6 +3,7 @@ import { createEngine } from '../index.ts'
 import type { Engine, GameState, ItemDef, WorldDef } from '../types.ts'
 import { sliceWorld } from '../worlds/slice/index.ts'
 import { clone, deepFreeze, includes, play } from './helpers.ts'
+import * as lanternfall from './lanternfall-support.ts'
 
 const RESPAWN_MESSAGE = ['You wake up, aching, on a cold wooden floor.', 'Somebody has dragged you back.']
 
@@ -296,5 +297,41 @@ describe('light warnings (warnAt)', () => {
       step += 1
     }
     expect(secondRoundWarnings).toBe(1)
+  })
+})
+
+describe('lanternfall respawn', () => {
+  const engine = lanternfall.newLanternfall()
+
+  it('a fall in the dark returns the player to Lantern Hall with inventory, one death and the game still running', () => {
+    let proven = false
+    for (let seed = 1; seed <= 200 && !proven; seed += 1) {
+      // Standing in the dark stair with the lantern carried but out.
+      const before = lanternfall.carry(lanternfall.startAt(engine, 'wick_stair', seed), 'lantern')
+      expect(before.lit).toEqual([])
+      const result = engine.step(before, 'go down')
+      if (result.state.deaths === 1) {
+        expect(result.state.location).toBe('lamp_hall')
+        expect(result.state.ended).toBeNull()
+        expect(result.state.items.lantern).toBe('inventory')
+        expect(result.state.score).toBe(before.score)
+        expect(result.state.turns).toBe(before.turns + 1)
+        expect(lanternfall.textOf(result.output)).toContain('you fall')
+        proven = true
+      } else {
+        expect(result.state.deaths).toBe(0)
+        expect(result.state.ended).toBeNull()
+      }
+    }
+    expect(proven, 'no seed in 1..200 produced a fall').toBe(true)
+  })
+
+  it('a dark-room step never falls while the lantern is carried lit', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const result = engine.step(lanternfall.litAt(engine, 'wick_stair', seed), 'go down')
+      expect(result.state.deaths, `seed ${seed}`).toBe(0)
+      expect(result.state.location).toBe('dipping_hall')
+    }
+    expect(lanternfall.roomSpec('wick_stair').dark).toBe(true)
   })
 })

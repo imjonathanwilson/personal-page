@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { WALKTHROUGH_COMMANDS, clone, includes, newEngine, play, playFromStart, startState } from './helpers.ts'
+import { WALKTHROUGH_COMMANDS, clone, includes, newEngine, play, playFromStart, shedCarrying, shedState, startState } from './helpers.ts'
+import * as lanternfall from './lanternfall-support.ts'
 
 const LIGHT_INDEX = WALKTHROUGH_COMMANDS.indexOf('light lantern')
 
@@ -142,12 +143,16 @@ describe('restore rejects bad data without throwing', () => {
   })
 })
 
+type StatePatch = (state: Record<string, unknown>) => void
+
+/** A save envelope around the start state with `patch` applied to the raw state. */
+function withState(patch: StatePatch): string {
+  const state = clone(startState(newEngine())) as unknown as Record<string, unknown>
+  patch(state)
+  return envelopeOf(state)
+}
+
 describe('save validation: hardening', () => {
-  function withState(patch: (state: Record<string, unknown>) => void): string {
-    const state = clone(startState(newEngine())) as unknown as Record<string, unknown>
-    patch(state)
-    return envelopeOf(state)
-  }
   const itemsOf = (state: Record<string, unknown>) => state.items as Record<string, string>
 
   it('rejects inherited prototype names as locations', () => {
@@ -176,5 +181,87 @@ describe('save validation: hardening', () => {
     expectRejected(withState((state) => { state.rng = 2 ** 32 }))
     expectRejected(withState((state) => { state.turns = -3 }))
     expectRejected(withState((state) => { state.turns = 2.5 }))
+  })
+})
+
+describe('save validation: typed state fields', () => {
+  it('accepts valid containers, moved, verbose and flags', () => {
+    const accepted = withState((state) => {
+      state.containers = { tin_box: { open: true, locked: false } }
+      state.moved = ['lantern']
+      state.verbose = true
+      state.flags = { a: true, b: 3, c: 'text' }
+    })
+    expect(newEngine().restore(accepted).ok).toBe(true)
+  })
+
+  const rejections: Array<[string, StatePatch]> = [
+    ['containers naming an unknown item', (state) => { state.containers = { phantom: { open: true, locked: false } } }],
+    ['containers naming a non-container item', (state) => { state.containers = { lantern: { open: true, locked: false } } }],
+    ['containers naming an inherited name', (state) => { state.containers = { constructor: { open: true, locked: false } } }],
+    ['containers with a __proto__ key', (state) => { state.containers = JSON.parse('{"__proto__":{"open":true,"locked":false}}') }],
+    ['container open that is not a boolean', (state) => { state.containers = { tin_box: { open: 'yes', locked: false } } }],
+    ['container locked that is not a boolean', (state) => { state.containers = { tin_box: { open: true, locked: 0 } } }],
+    ['a container missing locked', (state) => { state.containers = { tin_box: { open: true } } }],
+    ['a null container', (state) => { state.containers = { tin_box: null } }],
+    ['containers as an array', (state) => { state.containers = [] }],
+    ['containers as null', (state) => { state.containers = null }],
+    ['moved naming an unknown item', (state) => { state.moved = ['phantom'] }],
+    ['moved naming an inherited name', (state) => { state.moved = ['constructor'] }],
+    ['moved with a non-string entry', (state) => { state.moved = [1] }],
+    ['moved that is not an array', (state) => { state.moved = 'lantern' }],
+    ['verbose as a string', (state) => { state.verbose = 'true' }],
+    ['verbose as a number', (state) => { state.verbose = 1 }],
+    ['verbose missing', (state) => { delete state.verbose }],
+    ['a null flag value', (state) => { state.flags = { thing: null } }],
+    ['an object flag value', (state) => { state.flags = { thing: { nested: true } } }],
+    ['an array flag value', (state) => { state.flags = { thing: [1] } }],
+    ['flags as an array', (state) => { state.flags = [] }],
+    ['lastCommand that is not a string', (state) => { state.lastCommand = 5 }],
+    ['pending that is a string', (state) => { state.pending = 'x' }],
+    ['pending missing candidates', (state) => { state.pending = { raw: 'a', before: 'b', after: 'c' } }],
+    ['pending with a numeric after and null candidates', (state) => { state.pending = { raw: 'a', before: 'b', after: 3, candidates: null } }],
+    ['pending candidates naming an inherited name', (state) => { state.pending = { raw: 'a', before: 'b', after: 'c', candidates: ['constructor'] } }],
+    ['pending missing', (state) => { delete state.pending }],
+  ]
+
+  it.each(rejections)('rejects %s', (_label, patch) => {
+    expectRejected(withState(patch))
+  })
+
+  it('round-trips containers, moved, verbose and a pending question from real play', () => {
+    const { engine, state } = shedCarrying()
+    const played = play(engine, state, ['unlock box with brass key', 'open box', 'verbose']).state
+    const restored = engine.restore(engine.save(played))
+    expect(restored.ok).toBe(true)
+    if (restored.ok) expect(restored.state).toEqual(played)
+
+    const shed = shedState().state
+    const asked = engine.step(play(engine, shed, ['wait']).state, 'take key').state
+    const restoredAsk = engine.restore(engine.save(asked))
+    expect(restoredAsk.ok).toBe(true)
+    if (restoredAsk.ok) {
+      expect(restoredAsk.state.pending).toEqual(asked.pending)
+      expect(restoredAsk.state.lastCommand).toBe('wait')
+      expect(engine.step(restoredAsk.state, 'iron').state.items.iron_key).toBe('inventory')
+    }
+  })
+})
+
+describe('lanternfall saves', () => {
+  it('a save/restore round-trip mid-walkthrough equals an uninterrupted run', () => {
+    const engine = lanternfall.newLanternfall()
+    const seed = 7
+    const uninterrupted = lanternfall.runCommands(engine, engine.start(seed).state, lanternfall.WALKTHROUGH_COMMANDS).state
+    for (const splitAt of [10, 47, 75, 110]) {
+      const first = lanternfall.afterWalkthrough(engine, splitAt, seed)
+      const restored = engine.restore(engine.save(first))
+      expect(restored.ok, `split ${splitAt}`).toBe(true)
+      if (!restored.ok) continue
+      expect(restored.state).toEqual(first)
+      const finished = lanternfall.runCommands(engine, restored.state, lanternfall.WALKTHROUGH_COMMANDS.slice(splitAt)).state
+      expect(finished).toEqual(uninterrupted)
+    }
+    expect(uninterrupted.ended).toBe('won')
   })
 })

@@ -457,3 +457,102 @@ describe('winning and the ended game', () => {
     throw new Error('no seed in 1..30 produced a fall')
   })
 })
+
+describe('state fields', () => {
+  it('a new game starts with empty containers, moved, flags, pending and lastCommand, and verbose false', () => {
+    const state = startState()
+    expect(state.containers).toEqual({})
+    expect(state.moved).toEqual([])
+    expect(state.verbose).toBe(false)
+    expect(state.flags).toEqual({})
+    expect(state.pending).toBeNull()
+    expect(state.lastCommand).toBeNull()
+  })
+
+  it('open, unlock and close update state.containers; a locked box stays closed', () => {
+    const { engine, state } = shedState()
+    expect(engine.step(state, 'open box').state.containers.tin_box?.open ?? false).toBe(false)
+    const held = play(engine, state, ['take brass key']).state
+    const unlocked = engine.step(held, 'unlock box with brass key').state
+    expect(unlocked.containers.tin_box.locked).toBe(false)
+    const opened = engine.step(unlocked, 'open box').state
+    expect(opened.containers.tin_box.open).toBe(true)
+    expect(opened.containers.tin_box.locked).toBe(false)
+    const closed = engine.step(opened, 'close box').state
+    expect(closed.containers.tin_box.open).toBe(false)
+  })
+
+  it('take lantern records it in state.moved once, and initialText is not shown after it has been moved', () => {
+    const { engine, state } = shedState()
+    expect(state.moved).not.toContain('lantern')
+    const taken = engine.step(state, 'take lantern').state
+    expect(taken.moved).toContain('lantern')
+    const dropped = engine.step(taken, 'drop lantern')
+    expect(dropped.state.moved.filter((id) => id === 'lantern')).toHaveLength(1)
+    expect(includes(engine.step(dropped.state, 'look').output, 'hangs from a nail')).toBe(false)
+  })
+
+  it('verbose and brief toggle state.verbose without a turn, and verbose shows full descriptions on revisit', () => {
+    const { engine, state } = shedState()
+    const brief = engine.step(engine.step(state, 'w').state, 'e')
+    expect(includes(brief.output, 'rain has worked its way')).toBe(false)
+    const verbose = engine.step(state, 'verbose')
+    expect(verbose.state.verbose).toBe(true)
+    expect(verbose.state.turns).toBe(state.turns)
+    const revisit = engine.step(engine.step(verbose.state, 'w').state, 'e')
+    expect(includes(revisit.output, 'rain has worked its way')).toBe(true)
+    expect(engine.step(verbose.state, 'brief').state.verbose).toBe(false)
+  })
+
+  it('first visit to a room is based on state.visited', () => {
+    const { engine, state } = shedState()
+    expect(state.visited).toContain('shed')
+    const revisit = play(engine, state, ['w', 'e'])
+    expect(includes(revisit.outputs[1], 'rain has worked its way')).toBe(false)
+    const north = engine.step(engine.step(state, 'w').state, 'n')
+    expect(includes(north.output, 'daylight reaches')).toBe(true)
+    expect(north.state.visited).toContain('cave_mouth')
+  })
+})
+
+describe('again', () => {
+  it('repeats the last command', () => {
+    const { engine, state: shed } = shedState()
+    const state = play(engine, shed, ['take lantern', 'drop lantern']).state
+    const result = engine.step(state, 'again')
+    expect(result.state.items.lantern).toBe('shed')
+    const taken = engine.step(engine.step(state, 'take lantern').state, 'g')
+    expect(taken.state.turns).toBe(state.turns + 2)
+  })
+
+  it('repeats the earlier good command after an unparsed input', () => {
+    const { engine, state } = shedState()
+    const moved = engine.step(state, 'wait').state
+    const garbled = engine.step(moved, 'xyzzy').state
+    expect(garbled.lastCommand).toBe('wait')
+    expect(engine.step(garbled, 'again').state.turns).toBe(moved.turns + 1)
+  })
+
+  it('is not overwritten by meta commands', () => {
+    const { engine, state: shed } = shedState()
+    const state = engine.step(shed, 'wait').state
+    const after = play(engine, state, ['score', 'verbose', 'save', 'restart']).state
+    expect(after.lastCommand).toBe('wait')
+  })
+
+  it('with nothing to repeat prints a message and costs no turn', () => {
+    const engine = newEngine()
+    const result = engine.step(startState(engine), 'again')
+    expect(result.output).toHaveLength(1)
+    expect(result.state.turns).toBe(0)
+    expect(result.state.lastCommand).toBeNull()
+  })
+
+  it('does not repeat an answered clarification as a question', () => {
+    const { engine, state } = shedState()
+    const asked = engine.step(state, 'take key')
+    const answered = engine.step(asked.state, 'iron')
+    expect(answered.state.lastCommand).toContain('iron')
+    expect(engine.step(answered.state, 'again').state.pending).toBeNull()
+  })
+})

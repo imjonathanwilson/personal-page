@@ -90,3 +90,9 @@ export function shedState(seed = 1): { engine: Engine; state: GameState } {
   const { state } = play(engine, startState(engine, seed), ['e'])
   return { engine, state }
 }
+
+/** Shed state with the lantern and brass key taken (both in inventory). */
+export function shedCarrying(seed = 1): { engine: Engine; state: GameState } {
+  const { engine, state } = shedState(seed)
+  return { engine, state: play(engine, state, ['take lantern', 'take brass key']).state }
+}

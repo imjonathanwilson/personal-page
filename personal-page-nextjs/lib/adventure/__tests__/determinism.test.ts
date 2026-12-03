@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { WALKTHROUGH_COMMANDS, clone, deepFreeze, newEngine, play, playFromStart, startState } from './helpers.ts'
+import { WALKTHROUGH_COMMANDS, clone, deepFreeze, newEngine, play, playFromStart, shedState, startState } from './helpers.ts'
+import { afterWalkthrough, newLanternfall } from './lanternfall-support.ts'
 
 const DARK_SCRIPT = ['n', 'd', 'e', 'w', 'e', 'w', 'e', 'w']
 
@@ -73,6 +74,16 @@ describe('purity', () => {
     }
   })
 
+  it('answering a pending clarification, again and failed parses leave a frozen state untouched', () => {
+    const { engine, state } = shedState()
+    const asked = engine.step(state, 'take key').state
+    const frozen = deepFreeze(clone(asked))
+    for (const input of ['iron', 'again', 'look', 'xyzzy', 'take']) {
+      expect(() => engine.step(frozen, input)).not.toThrow()
+    }
+    expect(frozen).toEqual(asked)
+  })
+
   it('the state stays JSON-safe after every step', () => {
     const engine = newEngine()
     let state = startState(engine)
@@ -102,5 +113,33 @@ describe('purity', () => {
     expect(second).toEqual(first)
     expect(() => { second.turns = 99 }).not.toThrow()
     expect(engine.start(3).state.turns).toBe(0)
+  })
+})
+
+describe('lanternfall purity sweep', () => {
+  const engine = newLanternfall()
+  const EVERY_VERB = [
+    'look', 'n', 's', 'e', 'w', 'u', 'd', 'ne', 'nw', 'se', 'sw', 'in', 'out', 'take all', 'drop all', 'take lantern',
+    'drop lantern', 'inventory', 'examine lantern', 'examine hearth', 'open cabinet', 'close cabinet',
+    'unlock cabinet with key', 'lock cabinet with key', 'light lantern', 'extinguish lantern', 'read ledger',
+    'put lantern in cabinet', 'put key in cabinet', 'wait', 'score', 'save', 'restore', 'restart', 'quit', 'help', 'brief',
+    'verbose', 'give lantern to shade', 'give candle to shade', 'throw lantern', 'attack shade', 'eat lantern',
+    'drink lantern', 'fill lantern', 'fill', 'pour lantern', 'push mirror', 'pull rope', 'move sheet', 'turn lantern',
+    'climb', 'jump', 'listen', 'smell', 'search hearth', 'search shards', 'say hello', 'say homeward', 'xyzzy', '',
+    'take rope', 'take crank', 'take star', 'ring great bell', 'ring middle bell', 'ring small bell', 'ring bell',
+    'melt ice', 'tie rope', 'tie rope to ring', 'kindle lamp', 'kindle', 'homeward', 'turn mirror', 'turn wheel',
+    'put crank in winch', 'take glass', 'take founder', 'take hood', 'examine mirror',
+  ]
+  const checkpoints = [0, 2, 5, 17, 24, 33, 44, 47, 61, 68, 77, 84, 89, 101, 107, 112, 117, 119]
+
+  it.each(checkpoints)('no command mutates its input after %i walkthrough steps', (checkpoint) => {
+    const base = afterWalkthrough(engine, checkpoint)
+    for (const command of EVERY_VERB) {
+      const snapshot = clone(base)
+      const frozen = deepFreeze(clone(base))
+      const result = engine.step(frozen, command)
+      expect(frozen, `"${command}" mutated its input`).toEqual(snapshot)
+      expect(JSON.parse(JSON.stringify(result.state)), `"${command}" produced non-JSON state`).toEqual(result.state)
+    }
   })
 })
